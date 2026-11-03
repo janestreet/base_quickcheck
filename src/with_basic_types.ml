@@ -28,10 +28,6 @@ module type S = sig
   val nativeint : nativeint t
   val float : float t
   val sexp : Sexp.t t
-
-  [%%template:
-  [@@@mode.default p = (portable, nonportable)]
-
   val option : 'a. 'a t -> 'a option t
   val or_null : 'a t -> 'a or_null t
   val list : 'a. 'a t -> 'a list t
@@ -41,7 +37,7 @@ module type S = sig
   val lazy_t : 'a t -> 'a Lazy.t t
   val both : 'a 'b. 'a t -> 'b t -> ('a * 'b) t
   val either : 'a 'b. 'a t -> 'b t -> ('a, 'b) Either.t t
-  val result : 'a 'b. 'a t -> 'b t -> ('a, 'b) Result.t t]
+  val result : 'a 'b. 'a t -> 'b t -> ('a, 'b) Result.t t
 
   include S_bigarray with type 'a t := 'a t (** @inline *)
 end

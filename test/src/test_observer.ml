@@ -3,7 +3,7 @@ module Via_thunk = Observer.Via_thunk
 
 type 'a t = 'a Observer.t
 
-let%template create = (Observer.create [@mode p]) [@@mode p = (portable, nonportable)]
+let create = Observer.create
 let observe = Observer.observe
 
 let%expect_test ("observe & create" [@tags "64-bits-only"]) =
@@ -40,16 +40,14 @@ let%expect_test "opaque" =
   [%expect {| (observer opaque) |}]
 ;;
 
-let%template unmap = (Observer.unmap [@mode p]) [@@mode p = (portable, nonportable)]
+let unmap = Observer.unmap
 
 let%expect_test "unmap" =
   test_observer (Observer.unmap Observer.int64 ~f:Int.to_int64) (m_int (module Int));
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template of_hash_fold = (Observer.of_hash_fold [@mode p])
-[@@mode p = (portable, nonportable)]
-;;
+let of_hash_fold = Observer.of_hash_fold
 
 let%expect_test "of_hash_fold" =
   test_observer (Observer.of_hash_fold Sexp.hash_fold_t) m_sexp;
@@ -93,7 +91,7 @@ let%expect_test "fn" =
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template both = (Observer.both [@mode p]) [@@mode p = (portable, nonportable)]
+let both = Observer.both
 
 let%expect_test "both" =
   test_observer (Observer.both Observer.bool Observer.bool) (m_pair m_bool m_bool);
@@ -184,7 +182,7 @@ let%expect_test "sexp" =
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template option = (Observer.option [@mode p]) [@@mode p = (portable, nonportable)]
+let option = Observer.option
 
 let%expect_test "option" =
   [%expect {| |}];
@@ -192,7 +190,7 @@ let%expect_test "option" =
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template or_null = (Observer.or_null [@mode p]) [@@mode p = (portable, nonportable)]
+let or_null = Observer.or_null
 
 let%expect_test "or_null" =
   [%expect {| |}];
@@ -202,78 +200,72 @@ let%expect_test "or_null" =
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template list = (Observer.list [@mode p]) [@@mode p = (portable, nonportable)]
+let list = Observer.list
 
 let%expect_test "list" =
   test_observer (Observer.list Observer.bool) (m_list m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template array = (Observer.array [@mode p]) [@@mode p = (portable, nonportable)]
+let array = Observer.array
 
 let%expect_test "array" =
   test_observer (Observer.array Observer.bool) (m_array m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template iarray = (Observer.iarray [@mode p]) [@@mode p = (portable, nonportable)]
+let iarray = Observer.iarray
 
 let%expect_test "iarray" =
   test_observer (Observer.iarray Observer.bool) (m_iarray m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template ref = (Observer.ref [@mode p]) [@@mode p = (portable, nonportable)]
+let ref = Observer.ref
 
 let%expect_test "ref" =
   test_observer (Observer.ref Observer.bool) (m_ref m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template lazy_t = (Observer.lazy_t [@mode p]) [@@mode p = (portable, nonportable)]
+let lazy_t = Observer.lazy_t
 
 let%expect_test "lazy_t" =
   test_observer (Observer.lazy_t Observer.bool) (m_lazy_t m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template either = (Observer.either [@mode p]) [@@mode p = (portable, nonportable)]
+let either = Observer.either
 
 let%expect_test "either" =
   test_observer (Observer.either Observer.bool Observer.bool) (m_either m_bool m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-let%template result = (Observer.result [@mode p]) [@@mode p = (portable, nonportable)]
+let result = Observer.result
 
 let%expect_test "result" =
   test_observer (Observer.result Observer.bool Observer.bool) (m_result m_bool m_bool);
   [%expect {| (observer transparent) |}]
 ;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let map_t = (Observer.map_t [@mode p])
-let map_tree = (Observer.map_tree [@mode p])
+let map_t = Observer.map_t
+let map_tree = Observer.map_tree
 
 let%expect_test "map_t" =
   test_observer
-    ((Observer.map_t [@mode p]) Observer.bool Observer.bool)
+    (Observer.map_t Observer.bool Observer.bool)
     (m_map (module Bool) m_bool m_bool);
   [%expect {| (observer transparent) |}]
-;;]
+;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let set_t = (Observer.set_t [@mode p])
-let set_tree = (Observer.set_tree [@mode p])
+let set_t = Observer.set_t
+let set_tree = Observer.set_tree
 
 let%expect_test "set_t" =
-  test_observer ((Observer.set_t [@mode p]) Observer.bool) (m_set (module Bool) m_bool);
+  test_observer (Observer.set_t Observer.bool) (m_set (module Bool) m_bool);
   [%expect {| (observer transparent) |}]
-;;]
+;;
 
 let of_lazy = Observer.of_lazy
 

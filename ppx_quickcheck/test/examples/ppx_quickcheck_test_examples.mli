@@ -432,20 +432,24 @@ module Poly_with_kind : sig
   include sig
     [@@@ocaml.warning "-32"]
 
-    val quickcheck_generator
-      : 'a.
-      'a Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+    include sig
+      [@@@warning "-imprecise-kind-annotation"]
 
-    val quickcheck_observer
-      : 'a.
-      'a Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+      val quickcheck_generator
+        : 'a.
+        'a Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
 
-    val quickcheck_shrinker
-      : 'a.
-      'a Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+      val quickcheck_observer
+        : 'a.
+        'a Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+
+      val quickcheck_shrinker
+        : 'a.
+        'a Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> 'a t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+    end
   end
   [@@ocaml.doc "@inline"]
 

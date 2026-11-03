@@ -16,15 +16,13 @@ let arrow
     | Nolabel | Labelled _ -> generator_of_core_type input_type
     | Optional _ ->
       [%expr
-        (Ppx_quickcheck_runtime.Base_quickcheck.Generator.option
-        [@mode [%e portability_mode ~loc ~portable_value]])
+        Ppx_quickcheck_runtime.Base_quickcheck.Generator.option
           [%e generator_of_core_type input_type]]
   in
   let output_observer = observer_of_core_type output_type in
   let unlabelled =
     [%expr
-      (Ppx_quickcheck_runtime.Base_quickcheck.Observer.fn
-      [@mode [%e portability_mode ~loc ~portable_value]])
+      Ppx_quickcheck_runtime.Base_quickcheck.Observer.fn
         [%e input_generator]
         [%e output_observer]]
   in
@@ -32,8 +30,7 @@ let arrow
   | Nolabel -> unlabelled
   | Labelled _ | Optional _ ->
     [%expr
-      (Ppx_quickcheck_runtime.Base_quickcheck.Observer.unmap
-      [@mode [%e portability_mode ~loc ~portable_value]])
+      Ppx_quickcheck_runtime.Base_quickcheck.Observer.unmap
         ~f:[%e fn_map_label ~loc ~from:arg_label ~to_:Nolabel]
         [%e unlabelled]]
 ;;
@@ -71,8 +68,7 @@ let compound
   let size_pat, size_expr = gensym "size" loc in
   let hash_pat, hash_expr = gensym "hash" loc in
   [%expr
-    (Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
-    [@mode [%e portability_mode ~loc ~portable_value]])
+    Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
       (fun [%p thunk_pat] ~size:[%p size_pat] ~hash:[%p hash_pat] ->
          let [%p pat] = [%e thunk_expr] () in
          let [%p record_pat] = [%e exp] in
@@ -95,8 +91,7 @@ let variant
   let size_pat, size_expr = gensym "size" loc in
   let hash_pat, hash_expr = gensym "hash" loc in
   [%expr
-    (Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
-    [@mode [%e portability_mode ~loc ~portable_value]])
+    Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
       (fun [%p thunk_pat] ~size:[%p size_pat] ~hash:[%p hash_pat] ->
          let [%p pat] = [%e thunk_expr] () in
          [%e

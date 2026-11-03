@@ -4,26 +4,15 @@ include Observer0
 module Via_thunk = struct
   include Via_thunk
 
-  let%template unmap t ~f =
-    (create [@mode p]) (fun thunk ~size ~hash -> observe t (f thunk) ~size ~hash)
-  [@@mode p = (nonportable, portable)]
-  ;;
+  let unmap t ~f = create (fun thunk ~size ~hash -> observe t (f thunk) ~size ~hash)
 end
 
-let%template unmap t ~f =
-  (create [@mode p]) (fun x ~size ~hash -> observe t (f x) ~size ~hash)
-[@@mode p = (nonportable, portable)]
-;;
-
-let%template of_hash_fold f = (create [@mode p]) (fun x ~size:_ ~hash -> f hash x)
-[@@mode p = (nonportable, portable)]
-;;
-
+let unmap t ~f = create (fun x ~size ~hash -> observe t (f x) ~size ~hash)
+let of_hash_fold f = create (fun x ~size:_ ~hash -> f hash x)
 let of_lazy lazy_t = create (fun x ~size ~hash -> observe (force lazy_t) x ~size ~hash)
 
 let of_portable_lazy lazy_t =
-  (create [@mode portable]) (fun x ~size ~hash ->
-    observe (Portable_lazy.force lazy_t) x ~size ~hash)
+  create (fun x ~size ~hash -> observe (Portable_lazy.force lazy_t) x ~size ~hash)
 ;;
 
 let fixed_point wrap =
@@ -35,7 +24,7 @@ let unit = opaque
 
 include struct
   open struct
-    let%template of_hash_fold = (of_hash_fold [@mode portable])
+    let of_hash_fold = of_hash_fold
   end
 
   let bool = of_hash_fold Bool.hash_fold_t
@@ -55,43 +44,38 @@ include struct
   let float64_mat = of_hash_fold [%eta1 Bigarray_helpers.Array2.hash_fold hash_fold_float]
 end
 
-let%template bytes = (unmap [@mode portable]) string ~f:Bytes.to_string
-
-[%%template
-[@@@mode.default p = (nonportable, portable)]
+let bytes = unmap string ~f:Bytes.to_string
 
 let either fst_t snd_t =
-  (create [@mode p]) (fun either ~size ~hash ->
+  create (fun either ~size ~hash ->
     match (either : _ Either.t) with
     | First fst -> observe fst_t fst ~size ~hash:(hash_fold_int hash 1)
     | Second snd -> observe snd_t snd ~size ~hash:(hash_fold_int hash 2))
 ;;
 
-let result ok_t err_t =
-  (unmap [@mode p]) ((either [@mode p]) ok_t err_t) ~f:Result.to_either
-;;
+let result ok_t err_t = unmap (either ok_t err_t) ~f:Result.to_either
 
 let both fst_t snd_t =
-  (create [@mode p]) (fun (fst, snd) ~size ~hash ->
+  create (fun (fst, snd) ~size ~hash ->
     let hash = observe fst_t fst ~size ~hash in
     let hash = observe snd_t snd ~size ~hash in
     hash)
 ;;
 
 let option value_t =
-  (unmap [@mode p]) ((either [@mode p]) opaque value_t) ~f:(function
+  unmap (either opaque value_t) ~f:(function
     | None -> First ()
     | Some value -> Second value)
 ;;
 
 let or_null value_t =
-  (unmap [@mode p]) ((either [@mode p]) opaque value_t) ~f:(function
+  unmap (either opaque value_t) ~f:(function
     | Null -> First ()
     | This value -> Second value)
 ;;
 
 let list elt_t =
-  (create [@mode p]) (fun list ~size ~hash ->
+  create (fun list ~size ~hash ->
     let random = Splittable_random.of_int (Hash.get_hash_value hash) in
     let length = List.length list in
     let sizes =
@@ -102,10 +86,10 @@ let list elt_t =
       observe elt_t elt ~size ~hash:(hash_fold_int hash 1)))
 ;;
 
-let array t = (unmap [@mode p]) ((list [@mode p]) t) ~f:Array.to_list
-let iarray t = (unmap [@mode p]) ((list [@mode p]) t) ~f:Iarray.to_list
-let ref t = (unmap [@mode p]) t ~f:Ref.( ! )
-let lazy_t t = (unmap [@mode p]) t ~f:Lazy.force]
+let array t = unmap (list t) ~f:Array.to_list
+let iarray t = unmap (list t) ~f:Iarray.to_list
+let ref t = unmap t ~f:Ref.( ! )
+let lazy_t t = unmap t ~f:Lazy.force
 
 let fn dom rng =
   create (fun f ~size ~hash ->
@@ -120,26 +104,14 @@ let fn dom rng =
       observe rng (f x) ~size ~hash))
 ;;
 
-let%template map_tree key_obs data_obs =
-  (unmap [@mode p])
-    ((list [@mode p]) ((both [@mode p]) key_obs data_obs))
-    ~f:Map.Using_comparator.Tree.to_alist
-[@@mode p = (nonportable, portable)]
+let map_tree key_obs data_obs =
+  unmap (list (both key_obs data_obs)) ~f:Map.Using_comparator.Tree.to_alist
 ;;
 
-let%template set_tree elt_obs =
-  (unmap [@mode p]) ((list [@mode p]) elt_obs) ~f:Set.Using_comparator.Tree.to_list
-[@@mode p = (nonportable, portable)]
+let set_tree elt_obs = unmap (list elt_obs) ~f:Set.Using_comparator.Tree.to_list
+
+let map_t key_obs data_obs =
+  unmap (map_tree key_obs data_obs) ~f:Map.Using_comparator.to_tree
 ;;
 
-let%template map_t key_obs data_obs =
-  (unmap [@mode p])
-    ((map_tree [@mode p]) key_obs data_obs)
-    ~f:Map.Using_comparator.to_tree
-[@@mode p = (nonportable, portable)]
-;;
-
-let%template set_t elt_obs =
-  (unmap [@mode p]) ((set_tree [@mode p]) elt_obs) ~f:Set.Using_comparator.to_tree
-[@@mode p = (nonportable, portable)]
-;;
+let set_t elt_obs = unmap (set_tree elt_obs) ~f:Set.Using_comparator.to_tree

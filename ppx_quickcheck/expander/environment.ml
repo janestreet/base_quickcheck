@@ -4,19 +4,19 @@ type 'a or_raise =
   | Ok of 'a
   | Error of { fail : 'a. loc:location -> 'a }
 
-type t = (string, expression or_raise, String.comparator_witness) Map.t
+type t = expression or_raise String.Map.t
 
-let empty = Map.empty (module String)
+let empty = String.Map.empty
 
 let lookup t ~loc ~tyvar =
-  match Map.find t tyvar with
+  match String.Map.find t tyvar with
   | Some (Ok expr) -> expr
   | Some (Error { fail }) -> fail ~loc
   | None -> invalid ~loc "unbound type variable: '%s" tyvar
 ;;
 
 let of_alist ~loc alist =
-  match Map.of_alist (module String) alist with
+  match String.Map.of_alist alist with
   | `Ok t -> t
   | `Duplicate_key name -> invalid ~loc "duplicate type parameter: '%s" name
 ;;

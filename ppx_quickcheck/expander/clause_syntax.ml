@@ -103,7 +103,7 @@ module Polymorphic_variant = struct
 
   let salt t =
     match t.prf_desc with
-    | Rtag (label, _, _) -> Some (Ocaml_common.Btype.hash_variant label.txt)
+    | Rtag (label, _, _) -> Some (Obj.hash_variant label.txt)
     | Rinherit _ -> None
   ;;
 

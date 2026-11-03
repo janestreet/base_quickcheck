@@ -9,7 +9,7 @@ module Via_thunk = struct
     then raise_s [%message "Base_quickcheck.Observer.observe: size < 0" (size : int)]
   ;;
 
-  let%template create f : _ t = f [@@mode __ = (nonportable, portable)]
+  let create f : _ t = f
 
   let observe t thunk ~size ~hash =
     check_size ~size;
@@ -17,10 +17,6 @@ module Via_thunk = struct
   ;;
 end
 
-let%template create f =
-  (Via_thunk.create [@mode p]) (fun thunk ~size ~hash -> f (thunk ()) ~size ~hash)
-[@@mode p = (nonportable, portable)]
-;;
-
+let create f = Via_thunk.create (fun thunk ~size ~hash -> f (thunk ()) ~size ~hash)
 let observe t x ~size ~hash = Via_thunk.observe t (fun () -> x) ~size ~hash
 let opaque _ ~size:_ ~hash = hash

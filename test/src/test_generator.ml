@@ -2,9 +2,11 @@ open! Base
 open! Import
 module Via_thunk = Generator.Via_thunk
 
+module type Let_syntax = Generator.Let_syntax
+
 type 'a t = 'a Generator.t
 
-let%template create = (Generator.create [@mode p]) [@@mode p = (nonportable, portable)]
+let create = Generator.create
 let generate = Generator.generate
 
 let%expect_test "create & generate" =
@@ -24,19 +26,17 @@ let%expect_test "create & generate" =
 include (
   Generator :
   sig
-    include Applicative.S [@kind value_or_null mod maybe_null] with type 'a t := 'a t
+    include Applicative.S with type 'a t := 'a t
   end)
 
 include (
   Generator :
   sig
-    include Monad.S [@kind value_or_null mod maybe_null] with type 'a t := 'a t
+    include Monad.S with type 'a t := 'a t
   end)
 
 module Portable = Generator.Portable
-
-module%template Let_syntax = Generator.Let_syntax [@modality portable]
-[@@modality portable]
+module Let_syntax = Generator.Let_syntax
 
 open struct
   (* We want to use a consistent test count on 32- and 64-bit targets since these tests
@@ -45,8 +45,6 @@ open struct
   let test_generator ?mode ?cr t m = test_generator ~config ?mode ?cr t m
   let show_distribution ?show t m = show_distribution ~config ?show t m
 end
-
-let%template return = (Generator.return [@mode p]) [@@mode p = portable]
 
 let%expect_test "return" =
   test_generator (Generator.return ()) m_unit;
@@ -60,21 +58,15 @@ let%expect_test "return" =
     |}]
 ;;
 
-let%template map = (Generator.map [@mode p]) [@@mode p = portable]
-
 let%expect_test "map" =
   test_generator (Generator.map Generator.char ~f:Char.is_print) m_bool;
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template both = (Generator.both [@mode p]) [@@mode p = portable]
-
 let%expect_test "both" =
   test_generator (Generator.both Generator.bool Generator.bool) (m_pair m_bool m_bool);
   [%expect {| (generator exhaustive) |}]
 ;;
-
-let%template bind = (Generator.bind [@mode p]) [@@mode p = portable]
 
 let%expect_test "bind" =
   test_generator
@@ -91,7 +83,7 @@ let%expect_test "bind" =
     |}]
 ;;
 
-let%template perturb = (Generator.perturb [@mode p]) [@@mode p = (nonportable, portable)]
+let perturb = Generator.perturb
 
 let%expect_test "perturb" =
   let gen =
@@ -213,9 +205,7 @@ let%expect_test "sizes" =
     |}]
 ;;
 
-let%template with_size = (Generator.with_size [@mode p])
-[@@mode p = (portable, nonportable)]
-;;
+let with_size = Generator.with_size
 
 let%expect_test "with_size" =
   test_generator
@@ -233,7 +223,7 @@ let%expect_test "with_size" =
 let%expect_test "with_size [@mode portable]" =
   test_generator
     ~mode:`inexhaustive
-    ((Generator.with_size [@mode portable]) ~size:0 Generator.size)
+    (Generator.with_size ~size:0 Generator.size)
     (m_nat ~up_to:10);
   [%expect
     {|
@@ -243,7 +233,7 @@ let%expect_test "with_size [@mode portable]" =
     |}]
 ;;
 
-let%template filter = (Generator.filter [@mode p]) [@@mode p = (nonportable, portable)]
+let filter = Generator.filter
 
 let%expect_test "filter" =
   let is_even int = int % 2 = 0 in
@@ -259,9 +249,7 @@ let%expect_test "filter" =
     |}]
 ;;
 
-let%template filter_map = (Generator.filter_map [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let filter_map = Generator.filter_map
 
 let%expect_test "filter_map" =
   let exactly_half int = if int % 2 = 0 then Some (int / 2) else None in
@@ -269,7 +257,7 @@ let%expect_test "filter_map" =
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template of_list = (Generator.of_list [@mode p]) [@@mode p = (nonportable, portable)]
+let of_list = Generator.of_list
 
 let%expect_test "of_list" =
   test_generator (Generator.of_list Bool.all) m_bool;
@@ -291,7 +279,7 @@ let%expect_test "of_weighted_list" =
     |}]
 ;;
 
-let%template union = (Generator.union [@mode p]) [@@mode p = (nonportable, portable)]
+let union = Generator.union
 
 let%expect_test "union" =
   test_generator
@@ -300,9 +288,7 @@ let%expect_test "union" =
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template weighted_union = (Generator.weighted_union [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let weighted_union = Generator.weighted_union
 
 let%expect_test "weighted_union" =
   test_generator
@@ -318,9 +304,7 @@ let%expect_test "weighted_union" =
     |}]
 ;;
 
-let%template fixed_point = (Generator.fixed_point [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let fixed_point = Generator.fixed_point
 
 let%expect_test "fixed_point" =
   test_generator
@@ -385,9 +369,7 @@ let%expect_test "recursive_union" =
   [%expect {| ((recursive_calls 1) (values_generated 10000)) |}]
 ;;
 
-let%template weighted_recursive_union = (Generator.weighted_recursive_union [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let weighted_recursive_union = Generator.weighted_recursive_union
 
 let%expect_test "weighted_recursive_union" =
   test_generator
@@ -423,7 +405,7 @@ let%expect_test "weighted_recursive_union" =
   [%expect {| ((recursive_calls 1) (values_generated 10000)) |}]
 ;;
 
-let%template fn = (Generator.fn [@mode p]) [@@mode p = (nonportable, portable)]
+let fn = Generator.fn
 
 let%expect_test "fn" =
   test_generator (Generator.fn Observer.bool Generator.bool) (m_arrow m_bool m_bool);
@@ -444,14 +426,14 @@ let%expect_test "bool" =
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template option = (Generator.option [@mode p]) [@@mode p = (nonportable, portable)]
+let option = Generator.option
 
 let%expect_test "option" =
   test_generator (Generator.option Generator.bool) (m_option m_bool);
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template or_null = (Generator.or_null [@mode p]) [@@mode p = (nonportable, portable)]
+let or_null = Generator.or_null
 
 let%expect_test "or_null" =
   test_generator
@@ -460,45 +442,39 @@ let%expect_test "or_null" =
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template either = (Generator.either [@mode p]) [@@mode p = (nonportable, portable)]
+let either = Generator.either
 
 let%expect_test "either" =
   test_generator (Generator.either Generator.bool Generator.bool) (m_either m_bool m_bool);
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template result = (Generator.result [@mode p]) [@@mode p = (nonportable, portable)]
+let result = Generator.result
 
 let%expect_test "result" =
   test_generator (Generator.result Generator.bool Generator.bool) (m_result m_bool m_bool);
   [%expect {| (generator exhaustive) |}]
 ;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let map_t_m = (Generator.map_t_m [@mode p])
-let map_tree_using_comparator = (Generator.map_tree_using_comparator [@mode p])
+let map_t_m = Generator.map_t_m
+let map_tree_using_comparator = Generator.map_tree_using_comparator
 
 let%expect_test "map_t_m" =
   test_generator
-    ((Generator.map_t_m [@mode p]) (module Bool) Generator.bool Generator.bool)
+    (Generator.map_t_m (module Bool) Generator.bool Generator.bool)
     (m_map (module Bool) m_bool m_bool);
   [%expect {| (generator "generated 9 distinct values in 10_000 iterations") |}]
-;;]
+;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let set_t_m = (Generator.set_t_m [@mode p])
-let set_tree_using_comparator = (Generator.set_tree_using_comparator [@mode p])
+let set_t_m = Generator.set_t_m
+let set_tree_using_comparator = Generator.set_tree_using_comparator
 
 let%expect_test "set_t_m" =
   test_generator
-    ((Generator.set_t_m [@mode p]) (module Bool) Generator.bool)
+    (Generator.set_t_m (module Bool) Generator.bool)
     (m_set (module Bool) m_bool);
   [%expect {| (generator exhaustive) |}]
-;;]
+;;
 
 let small_positive_or_zero_int = Generator.small_positive_or_zero_int
 
@@ -1756,9 +1732,7 @@ let%expect_test "string_with_length" =
     |}]
 ;;
 
-let%template string_of = (Generator.string_of [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let string_of = Generator.string_of
 
 let%expect_test "string_of" =
   test_generator
@@ -1774,9 +1748,7 @@ let%expect_test "string_of" =
     |}]
 ;;
 
-let%template string_non_empty_of = (Generator.string_non_empty_of [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let string_non_empty_of = Generator.string_non_empty_of
 
 let%expect_test "string_non_empty_of" =
   test_generator
@@ -1792,9 +1764,7 @@ let%expect_test "string_non_empty_of" =
     |}]
 ;;
 
-let%template string_with_length_of = (Generator.string_with_length_of [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let string_with_length_of = Generator.string_with_length_of
 
 let%expect_test "string_with_length_of" =
   test_generator
@@ -1903,16 +1873,14 @@ let%expect_test "sexp_of" =
     |}]
 ;;
 
-let%template list = (Generator.list [@mode p]) [@@mode p = (nonportable, portable)]
+let list = Generator.list
 
 let%expect_test "list" =
   test_generator (Generator.list Generator.bool) (m_list m_bool);
   [%expect {| (generator "generated 2_248 distinct values in 10_000 iterations") |}]
 ;;
 
-let%template list_non_empty = (Generator.list_non_empty [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let list_non_empty = Generator.list_non_empty
 
 let%expect_test "list_non_empty" =
   test_generator
@@ -1927,9 +1895,7 @@ let%expect_test "list_non_empty" =
     |}]
 ;;
 
-let%template list_with_length = (Generator.list_with_length [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let list_with_length = Generator.list_with_length
 
 let%expect_test "list_with_length" =
   test_generator
@@ -1944,9 +1910,7 @@ let%expect_test "list_with_length" =
     |}]
 ;;
 
-let%template fold_until = (Generator.fold_until [@mode p])
-[@@mode p = (nonportable, portable)]
-;;
+let fold_until = Generator.fold_until
 
 let%expect_test "fold_until" =
   test_generator
@@ -1988,28 +1952,28 @@ let%expect_test "list_permutations" =
   [%expect {| (generator "generated 24 distinct values in 10_000 iterations") |}]
 ;;
 
-let%template array = (Generator.array [@mode p]) [@@mode p = (nonportable, portable)]
+let array = Generator.array
 
 let%expect_test "array" =
   test_generator (Generator.array Generator.bool) (m_array m_bool);
   [%expect {| (generator "generated 2_248 distinct values in 10_000 iterations") |}]
 ;;
 
-let%template iarray = (Generator.iarray [@mode p]) [@@mode p = (nonportable, portable)]
+let iarray = Generator.iarray
 
 let%expect_test "iarray" =
   test_generator (Generator.iarray Generator.bool) (m_iarray m_bool);
   [%expect {| (generator "generated 2_248 distinct values in 10_000 iterations") |}]
 ;;
 
-let%template ref = (Generator.ref [@mode p]) [@@mode p = (nonportable, portable)]
+let ref = Generator.ref
 
 let%expect_test "ref" =
   test_generator (Generator.ref Generator.bool) (m_ref m_bool);
   [%expect {| (generator exhaustive) |}]
 ;;
 
-let%template lazy_t = (Generator.lazy_t [@mode p]) [@@mode p = (nonportable, portable)]
+let lazy_t = Generator.lazy_t
 
 let%expect_test "lazy_t" =
   test_generator (Generator.lazy_t Generator.bool) (m_lazy_t m_bool);

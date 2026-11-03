@@ -51,12 +51,7 @@ let observer_attribute =
      + [portable_export] is [true]
 *)
 
-let without_attributes =
-  object
-    inherit Ast_traverse.map
-    method! attributes _ = []
-  end
-;;
+let without_attributes = Ppx_helpers.strip_attributes
 
 let core_type_with_anonymous_params_of_type_declaration td =
   let loc = td.ptype_name.loc in
@@ -134,7 +129,7 @@ let rec generator_of_core_type core_type ~gen_env ~obs_env ~portable_value =
          ~loc
          ~variant_type:(without_attributes#core_type core_type)
          ~clauses
-         ~rec_names:(Set.empty (module String))
+         ~rec_names:String.Set.empty
          ~portable_value
          (module Clause_syntax.Polymorphic_variant)
      | Ptyp_variant (_, Open, _) -> unsupported ~loc "polymorphic variant type with [>]"
@@ -558,22 +553,22 @@ let by_value_portability decls ~portable_export ~f =
        then [ true; false ]
        else [ portable_export ])
       ~f:(fun portable_value -> portable_value, f ~portable_export ~portable_value decl))
-  |> Map.of_alist_multi (module Bool)
+  |> Bool.Map.of_alist_multi
 ;;
 
 (* [by_value_portability], dropping the fact of which data came from which portability.
 *)
 let each decls ~portable_export ~f =
-  by_value_portability decls ~portable_export ~f |> Map.data |> List.concat
+  by_value_portability decls ~portable_export ~f |> Bool.Map.data |> List.concat
 ;;
 
 let maybe_mutually_recursive decls ~loc ~portable_export ~rec_flag ~of_lazy ~impl =
   let decls = List.map decls ~f:name_type_params_in_td in
   let rec_names =
     match rec_flag with
-    | Nonrecursive -> Set.empty (module String)
+    | Nonrecursive -> String.Set.empty
     | Recursive ->
-      Set.of_list (module String) (List.map decls ~f:(fun decl -> decl.ptype_name.txt))
+      String.Set.of_list (List.map decls ~f:(fun decl -> decl.ptype_name.txt))
   in
   let impls_by_value_portability =
     by_value_portability
@@ -587,7 +582,7 @@ let maybe_mutually_recursive decls ~loc ~portable_export ~rec_flag ~of_lazy ~imp
   in
   match rec_flag with
   | Nonrecursive ->
-    let impls = Map.data impls_by_value_portability |> List.concat in
+    let impls = Bool.Map.data impls_by_value_portability |> List.concat in
     pstr_value_list
       ~loc
       Nonrecursive
@@ -596,10 +591,11 @@ let maybe_mutually_recursive decls ~loc ~portable_export ~rec_flag ~of_lazy ~imp
            ~loc:impl.loc
            ~pat:impl.pat
            ~expr:impl.exp
+           ~constraint_:None
            ~modes))
   | Recursive ->
     let unclosed_loop_by_value_portability =
-      Map.mapi impls_by_value_portability ~f:(fun ~key:portable_value ~data:impls ->
+      Bool.Map.mapi impls_by_value_portability ~f:(fun ~key:portable_value ~data:impls ->
         let recursive_bindings =
           let inner_bindings =
             List.map impls ~f:(fun (decl, inner) ->
@@ -667,7 +663,7 @@ let maybe_mutually_recursive decls ~loc ~portable_export ~rec_flag ~of_lazy ~imp
         impls, closed_loop)
     in
     let bindings ~portable_value =
-      match Map.find unclosed_loop_by_value_portability portable_value with
+      match Bool.Map.find unclosed_loop_by_value_portability portable_value with
       | None -> []
       | Some (impls, unclosed_loop) ->
         [%str
@@ -682,6 +678,7 @@ let maybe_mutually_recursive decls ~loc ~portable_export ~rec_flag ~of_lazy ~imp
                    ~loc
                    ~pat:impl.pat
                    ~expr:(close_the_loop ~of_lazy ~portable_value decl impl)
+                   ~constraint_:None
                    ~modes:[]))]]
     in
     [ pstr_include
@@ -893,8 +890,9 @@ let sig_type_decl ~portable =
              decls
        in
        Ppx_template_expander.Monomorphize.t#signature_items
-         Ppx_template_expander.Monomorphize.Context.top
-         items)
+         Ppx_template_expander.(Monomorphize.Context.top ())
+         items
+       |> Ppxlib_jane.suppress_imprecise_kind_annotation_warning_in_signature ~loc decls)
 ;;
 
 let str_type_decl ~portable =
@@ -925,7 +923,8 @@ let str_type_decl ~portable =
          ~make_shrinker_list:(shrinker_impl_list ~rec_flag ~loc ~portable_export)
          decls
        |> Ppx_template_expander.Monomorphize.t#structure
-            Ppx_template_expander.Monomorphize.Context.top)
+            Ppx_template_expander.(Monomorphize.Context.top ())
+       |> Ppxlib_jane.suppress_imprecise_kind_annotation_warning_in_structure ~loc decls)
 ;;
 
 let generator_extension ~portable:portable_value ~loc:_ ~path:_ core_type =
@@ -935,7 +934,7 @@ let generator_extension ~portable:portable_value ~loc:_ ~path:_ core_type =
     ~obs_env:Environment.empty
     ~portable_value
   |> Ppx_template_expander.Monomorphize.t#expression
-       Ppx_template_expander.Monomorphize.Context.top
+       Ppx_template_expander.(Monomorphize.Context.top ())
 ;;
 
 let observer_extension ~portable:portable_value ~loc:_ ~path:_ core_type =
@@ -945,11 +944,11 @@ let observer_extension ~portable:portable_value ~loc:_ ~path:_ core_type =
     ~gen_env:Environment.empty
     ~portable_value
   |> Ppx_template_expander.Monomorphize.t#expression
-       Ppx_template_expander.Monomorphize.Context.top
+       Ppx_template_expander.(Monomorphize.Context.top ())
 ;;
 
 let shrinker_extension ~portable:portable_value ~loc:_ ~path:_ core_type =
   shrinker_of_core_type core_type ~env:Environment.empty ~portable_value
   |> Ppx_template_expander.Monomorphize.t#expression
-       Ppx_template_expander.Monomorphize.Context.top
+       Ppx_template_expander.(Monomorphize.Context.top ())
 ;;

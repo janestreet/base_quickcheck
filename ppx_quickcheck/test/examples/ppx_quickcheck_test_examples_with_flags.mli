@@ -232,17 +232,6 @@ module Shrinker : sig
         'a Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
         -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
 
-      val quickcheck_generator__portable
-        : 'a 'b.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-        -> 'b Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-        -> ('a, 'b) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-
-      val quickcheck_generator_u__portable
-        : 'a.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-        -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-
       val quickcheck_generator_v : v Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
 
       val quickcheck_observer
@@ -256,17 +245,6 @@ module Shrinker : sig
         'a Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
         -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
 
-      val quickcheck_observer__portable
-        : 'a 'b.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-        -> 'b Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-        -> ('a, 'b) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-
-      val quickcheck_observer_u__portable
-        : 'a.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-        -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-
       val quickcheck_observer_v : v Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
 
       val quickcheck_shrinker
@@ -276,17 +254,6 @@ module Shrinker : sig
         -> ('a, 'b) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
 
       val quickcheck_shrinker_u
-        : 'a.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-        -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-
-      val quickcheck_shrinker__portable
-        : 'a 'b.
-        'a Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-        -> 'b Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-        -> ('a, 'b) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-
-      val quickcheck_shrinker_u__portable
         : 'a.
         'a Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
         -> 'a u Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t

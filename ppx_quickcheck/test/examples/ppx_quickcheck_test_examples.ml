@@ -1785,12 +1785,20 @@ module Poly_with_kind = struct
   type 'a t = 'a option [@@deriving_inline quickcheck ~generator ~observer ~shrinker]
 
   let _ = fun (_ : 'a t) -> ()
-  let quickcheck_generator _generator__298_ = quickcheck_generator_option _generator__298_
-  let _ = quickcheck_generator
-  let quickcheck_observer _observer__297_ = quickcheck_observer_option _observer__297_
-  let _ = quickcheck_observer
-  let quickcheck_shrinker _shrinker__296_ = quickcheck_shrinker_option _shrinker__296_
-  let _ = quickcheck_shrinker
+
+  include struct
+    [@@@warning "-imprecise-kind-annotation"]
+
+    let quickcheck_generator _generator__298_ =
+      quickcheck_generator_option _generator__298_
+    ;;
+
+    let _ = quickcheck_generator
+    let quickcheck_observer _observer__297_ = quickcheck_observer_option _observer__297_
+    let _ = quickcheck_observer
+    let quickcheck_shrinker _shrinker__296_ = quickcheck_shrinker_option _shrinker__296_
+    let _ = quickcheck_shrinker
+  end
 
   [@@@end]
 end

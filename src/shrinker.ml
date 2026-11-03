@@ -6,31 +6,22 @@ module T : sig
   type 'a t
 
   val atomic : 'a. 'a t
-
-  val%template create : 'a. ('a -> 'a Sequence.t) -> 'a t
-  [@@mode p = (nonportable, portable)]
-
+  val create : 'a. ('a -> 'a Sequence.t) -> 'a t
   val shrink : 'a. 'a t -> 'a -> 'a Sequence.t
 
   module Via_thunk : sig
-    val%template create : 'a. ('a thunk -> 'a thunk Sequence.t) -> 'a t
-    [@@mode p = (nonportable, portable)]
-
+    val create : 'a. ('a thunk -> 'a thunk Sequence.t) -> 'a t
     val shrink : 'a. 'a t -> 'a thunk -> 'a thunk Sequence.t
   end
 end = struct
   type 'a t = 'a thunk -> 'a thunk Sequence.t
 
   let atomic _ = Sequence.get_empty ()
-
-  let%template create f thunk = Sequence.map (f (thunk ())) ~f:(fun x () -> x)
-  [@@mode p = (nonportable, portable)]
-  ;;
-
+  let create f thunk = Sequence.map (f (thunk ())) ~f:(fun x () -> x)
   let shrink t x = Sequence.map (t (fun () -> x)) ~f:(fun thunk -> thunk ())
 
   module Via_thunk = struct
-    let%template create t = t [@@mode __ = (nonportable, portable)]
+    let create t = t
     let shrink = Fn.id
   end
 end
@@ -40,50 +31,36 @@ include T
 module Via_thunk = struct
   include Via_thunk
 
-  let%template map t ~f ~f_inverse =
-    (create [@mode p]) (fun thunk -> Sequence.map ~f (shrink t (f_inverse thunk)))
-  [@@mode p = (nonportable, portable)]
+  let map t ~f ~f_inverse =
+    create (fun thunk -> Sequence.map ~f (shrink t (f_inverse thunk)))
   ;;
 end
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let map t ~f ~f_inverse =
-  (create [@mode p]) (fun x -> Sequence.map ~f (shrink t (f_inverse x)))
-;;
-
-let filter t ~f = (create [@mode p]) (fun x -> Sequence.filter ~f (shrink t x))
+let map t ~f ~f_inverse = create (fun x -> Sequence.map ~f (shrink t (f_inverse x)))
+let filter t ~f = create (fun x -> Sequence.filter ~f (shrink t x))
 
 let filter_map t ~f ~f_inverse =
-  (create [@mode p]) (fun x -> Sequence.filter_map ~f (shrink t (f_inverse x)))
+  create (fun x -> Sequence.filter_map ~f (shrink t (f_inverse x)))
 ;;
 
 let both fst_t snd_t =
-  (create [@mode p]) (fun (fst, snd) ->
+  create (fun (fst, snd) ->
     Sequence.round_robin
       [ Sequence.map (shrink fst_t fst) ~f:(fun fst -> fst, snd)
       ; Sequence.map (shrink snd_t snd) ~f:(fun snd -> fst, snd)
       ])
-;;]
+;;
 
 let of_lazy lazy_t = create (fun x -> Sequence.of_lazy (lazy (shrink (force lazy_t) x)))
 
-let%template of_portable_lazy portable_lazy_t =
-  (create [@mode portable]) (fun x -> shrink (Portable_lazy.force portable_lazy_t) x)
+let of_portable_lazy portable_lazy_t =
+  create (fun x -> shrink (Portable_lazy.force portable_lazy_t) x)
 ;;
 
 include struct
   let fixed_point of_shrinker =
     let rec lazy_t = lazy (of_shrinker (of_lazy lazy_t)) in
     of_lazy lazy_t
-  ;;
-
-  let%template fixed_point of_shrinker =
-    of_portable_lazy
-      (Portable_lazy.from_fun_fixed (fun portable_lazy_t ->
-         of_shrinker (of_portable_lazy portable_lazy_t)))
-  [@@mode portable]
   ;;
 end
 
@@ -111,9 +88,9 @@ let bigarray1 src =
         src.{if i < to_skip then i else i + 1}))
 ;;
 
-let%template bigstring = (create [@mode portable]) bigarray1
-let%template float32_vec = (create [@mode portable]) bigarray1
-let%template float64_vec = (create [@mode portable]) bigarray1
+let bigstring = create bigarray1
+let float32_vec = create bigarray1
+let float64_vec = create bigarray1
 
 let bigarray2 =
   let module Dims = struct
@@ -146,14 +123,11 @@ let bigarray2 =
     Sequence.round_robin [ shrink Dims.Fields.dim1 src; shrink Dims.Fields.dim2 src ]
 ;;
 
-let%template float32_mat = (create [@mode portable]) bigarray2
-let%template float64_mat = (create [@mode portable]) bigarray2
-
-[%%template
-[@@@mode.default p = (nonportable, portable)]
+let float32_mat = create bigarray2
+let float64_mat = create bigarray2
 
 let option value_t =
-  (create [@mode p]) (function
+  create (function
     | None -> Sequence.get_empty ()
     | Some value ->
       Sequence.append
@@ -162,7 +136,7 @@ let option value_t =
 ;;
 
 let or_null value_t =
-  (create [@mode p]) (function
+  create (function
     | Null -> Sequence.get_empty ()
     | This value ->
       Sequence.append
@@ -171,8 +145,8 @@ let or_null value_t =
 ;;
 
 let list elt_t =
-  (fixed_point [@mode p]) (fun list_t ->
-    (create [@mode p]) (function
+  fixed_point (fun list_t ->
+    create (function
       | [] -> Sequence.get_empty ()
       | head :: tail ->
         Sequence.round_robin
@@ -182,45 +156,28 @@ let list elt_t =
           ]))
 ;;
 
-let array t =
-  (map [@mode p]) ((list [@mode p]) t) ~f:Array.of_list ~f_inverse:Array.to_list
-;;
-
-let iarray t =
-  (map [@mode p]) ((list [@mode p]) t) ~f:Iarray.of_list ~f_inverse:Iarray.to_list
-;;
-
-let ref t = (map [@mode p]) t ~f:Ref.create ~f_inverse:Ref.( ! )
-let lazy_t t = (map [@mode p]) t ~f:Lazy.from_val ~f_inverse:Lazy.force
+let array t = map (list t) ~f:Array.of_list ~f_inverse:Array.to_list
+let iarray t = map (list t) ~f:Iarray.of_list ~f_inverse:Iarray.to_list
+let ref t = map t ~f:Ref.create ~f_inverse:Ref.( ! )
+let lazy_t t = map t ~f:Lazy.from_val ~f_inverse:Lazy.force
 
 let either fst_t snd_t =
-  (create [@mode p]) (fun either ->
+  create (fun either ->
     match (either : _ Either.t) with
     | First fst -> Sequence.map (shrink fst_t fst) ~f:Either.first
     | Second snd -> Sequence.map (shrink snd_t snd) ~f:Either.second)
 ;;
 
 let result ok_t err_t =
-  (map [@mode p])
-    ((either [@mode p]) ok_t err_t)
-    ~f:Result.of_either
-    ~f_inverse:Result.to_either
-;;]
-
-let%template string =
-  (map [@mode portable])
-    ((list [@mode portable]) char)
-    ~f:String.of_char_list
-    ~f_inverse:String.to_list
+  map (either ok_t err_t) ~f:Result.of_either ~f_inverse:Result.to_either
 ;;
 
-let%template bytes =
-  (map [@mode portable]) string ~f:Bytes.of_string ~f_inverse:Bytes.to_string
-;;
+let string = map (list char) ~f:String.of_char_list ~f_inverse:String.to_list
+let bytes = map string ~f:Bytes.of_string ~f_inverse:Bytes.to_string
 
-let%template sexp =
-  (fixed_point [@mode portable]) (fun shrinker ->
-    (create [@mode portable]) (function
+let sexp =
+  fixed_point (fun shrinker ->
+    create (function
       | Sexp.Atom _ -> Sequence.get_empty ()
       | Sexp.List l ->
         let shrink_list =
@@ -230,8 +187,8 @@ let%template sexp =
         Sequence.round_robin [ shrink_list; shrink_tree ]))
 ;;
 
-let%template map_tree_using_comparator ~comparator key_t data_t =
-  (create [@mode p]) (fun tree ->
+let map_tree_using_comparator ~comparator key_t data_t =
+  create (fun tree ->
     let alist = Map.Using_comparator.Tree.to_alist tree in
     let drop_keys =
       Sequence.map (Sequence.of_list alist) ~f:(fun (k, _) ->
@@ -255,11 +212,10 @@ let%template map_tree_using_comparator ~comparator key_t data_t =
              Map.Using_comparator.Tree.set ~comparator tree ~key ~data:smaller_data)))
     in
     Sequence.round_robin [ drop_keys; shrink_keys; shrink_data ])
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template set_tree_using_comparator ~comparator elt_t =
-  (create [@mode p]) (fun tree ->
+let set_tree_using_comparator ~comparator elt_t =
+  create (fun tree ->
     let list = Set.Using_comparator.Tree.to_list tree in
     let drop_elts =
       Sequence.map (Sequence.of_list list) ~f:(fun elt ->
@@ -275,24 +231,22 @@ let%template set_tree_using_comparator ~comparator elt_t =
              | false -> Some (Set.Using_comparator.Tree.add tree ~comparator smaller_elt))))
     in
     Sequence.round_robin [ drop_elts; shrink_elts ])
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template map_t (type cmp) key_t data_t =
-  (create [@mode p]) (fun (map_t : (_, _, cmp) Map.t) ->
+let map_t (type cmp) key_t data_t =
+  create (fun (map_t : (_, _, cmp) Map.t) ->
     let comparator = Map.comparator map_t in
     let t =
-      (map [@mode p])
-        ((map_tree_using_comparator [@mode p]) ~comparator key_t data_t)
+      map
+        (map_tree_using_comparator ~comparator key_t data_t)
         ~f:(fun tree -> Map.Using_comparator.of_tree tree ~comparator)
         ~f_inverse:Map.Using_comparator.to_tree
     in
     shrink t map_t)
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template set_t elt_t =
-  (create [@mode p]) (fun set_t ->
+let set_t elt_t =
+  create (fun set_t ->
     let comparator = Set.comparator set_t in
     let t =
       map
@@ -301,5 +255,4 @@ let%template set_t elt_t =
         ~f_inverse:Set.Using_comparator.to_tree
     in
     shrink t set_t)
-[@@mode p = (nonportable, portable)]
 ;;

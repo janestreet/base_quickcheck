@@ -13,7 +13,7 @@ val variant
   -> loc:location
   -> variant_type:core_type
   -> clauses:'a list
-  -> rec_names:(string, String.comparator_witness) Set.t
+  -> rec_names:String.Set.t
   -> portable_value:bool
   -> (module Clause_syntax.S with type ast = 'a)
   -> expression

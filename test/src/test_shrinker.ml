@@ -2,11 +2,10 @@ open! Import
 module Via_thunk = Shrinker.Via_thunk
 
 module Example = struct
-  let%template natural_number_shrinker =
-    (Shrinker.create [@mode p]) (function
+  let natural_number_shrinker =
+    Shrinker.create (function
       | 0 -> Sequence.get_empty ()
       | n -> Sequence.singleton (n - 1))
-  [@@mode p = (portable, nonportable)]
   ;;
 end
 
@@ -14,7 +13,7 @@ open Example
 
 type 'a t = 'a Shrinker.t
 
-let%template create = (Shrinker.create [@mode p]) [@@mode p = (portable, nonportable)]
+let create = Shrinker.create
 let shrink = Shrinker.shrink
 
 let%expect_test "create & shrink" =
@@ -43,7 +42,7 @@ let%expect_test "atomic" =
   [%expect {| (shrinker atomic) |}]
 ;;
 
-let%template map = (Shrinker.map [@mode p]) [@@mode p = (portable, nonportable)]
+let map = Shrinker.map
 
 let%expect_test "shrinker" =
   test_shrinker
@@ -66,7 +65,7 @@ let%expect_test "shrinker" =
     |}]
 ;;
 
-let%template filter = (Shrinker.filter [@mode p]) [@@mode p = (portable, nonportable)]
+let filter = Shrinker.filter
 
 let%expect_test "shrinker" =
   test_shrinker
@@ -96,9 +95,7 @@ let%expect_test "shrinker" =
     |}]
 ;;
 
-let%template filter_map = (Shrinker.filter_map [@mode p])
-[@@mode p = (portable, nonportable)]
-;;
+let filter_map = Shrinker.filter_map
 
 let%expect_test "shrinker" =
   test_shrinker
@@ -165,7 +162,7 @@ let%expect_test "fixed_point" =
     |}]
 ;;
 
-let%template both = (Shrinker.both [@mode p]) [@@mode p = (portable, nonportable)]
+let both = Shrinker.both
 
 let%expect_test "both" =
   test_shrinker
@@ -386,7 +383,7 @@ let%expect_test "sexp" =
     |}]
 ;;
 
-let%template option = (Shrinker.option [@mode p]) [@@mode p = (portable, nonportable)]
+let option = Shrinker.option
 
 let%expect_test "option" =
   test_shrinker (Shrinker.option natural_number_shrinker) (m_option (m_nat ~up_to:4));
@@ -405,7 +402,7 @@ let%expect_test "option" =
     |}]
 ;;
 
-let%template or_null = (Shrinker.or_null [@mode p]) [@@mode p = (portable, nonportable)]
+let or_null = Shrinker.or_null
 
 let%expect_test "or_null" =
   test_shrinker (Shrinker.or_null natural_number_shrinker) (m_or_null (m_nat ~up_to:4));
@@ -424,7 +421,7 @@ let%expect_test "or_null" =
     |}]
 ;;
 
-let%template list = (Shrinker.list [@mode p]) [@@mode p = (portable, nonportable)]
+let list = Shrinker.list
 
 let%expect_test "list" =
   test_shrinker (Shrinker.list natural_number_shrinker) (m_list (m_nat ~up_to:4));
@@ -461,7 +458,7 @@ let%expect_test "list" =
     |}]
 ;;
 
-let%template array = (Shrinker.array [@mode p]) [@@mode p = (portable, nonportable)]
+let array = Shrinker.array
 
 let%expect_test "array" =
   test_shrinker (Shrinker.array natural_number_shrinker) (m_array (m_nat ~up_to:4));
@@ -498,7 +495,7 @@ let%expect_test "array" =
     |}]
 ;;
 
-let%template iarray = (Shrinker.iarray [@mode p]) [@@mode p = (portable, nonportable)]
+let iarray = Shrinker.iarray
 
 let%expect_test "iarray" =
   test_shrinker (Shrinker.iarray natural_number_shrinker) (m_iarray (m_nat ~up_to:4));
@@ -535,21 +532,21 @@ let%expect_test "iarray" =
     |}]
 ;;
 
-let%template ref = (Shrinker.ref [@mode p]) [@@mode p = (portable, nonportable)]
+let ref = Shrinker.ref
 
 let%expect_test "ref" =
   test_shrinker (Shrinker.ref natural_number_shrinker) (m_ref (m_nat ~up_to:4));
   [%expect {| (shrinker ((1 => 0) (2 => 1) (3 => 2) (4 => 3))) |}]
 ;;
 
-let%template lazy_t = (Shrinker.lazy_t [@mode p]) [@@mode p = (portable, nonportable)]
+let lazy_t = Shrinker.lazy_t
 
 let%expect_test "lazy_t" =
   test_shrinker (Shrinker.lazy_t natural_number_shrinker) (m_lazy_t (m_nat ~up_to:4));
   [%expect {| (shrinker ((1 => 0) (2 => 1) (3 => 2) (4 => 3))) |}]
 ;;
 
-let%template either = (Shrinker.either [@mode p]) [@@mode p = (portable, nonportable)]
+let either = Shrinker.either
 
 let%expect_test "either" =
   test_shrinker
@@ -569,7 +566,7 @@ let%expect_test "either" =
     |}]
 ;;
 
-let%template result = (Shrinker.result [@mode p]) [@@mode p = (portable, nonportable)]
+let result = Shrinker.result
 
 let%expect_test "result" =
   test_shrinker
@@ -589,17 +586,12 @@ let%expect_test "result" =
     |}]
 ;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let map_t = (Shrinker.map_t [@mode p])
-let map_tree_using_comparator = (Shrinker.map_tree_using_comparator [@mode p])
+let map_t = Shrinker.map_t
+let map_tree_using_comparator = Shrinker.map_tree_using_comparator
 
 let%expect_test "map_t" =
   test_shrinker
-    ((Shrinker.map_t [@mode p])
-       (natural_number_shrinker [@mode p])
-       (natural_number_shrinker [@mode p]))
+    (Shrinker.map_t natural_number_shrinker natural_number_shrinker)
     (m_map (module Int) (m_nat ~up_to:2) (m_nat ~up_to:2));
   [%expect
     {|
@@ -620,17 +612,14 @@ let%expect_test "map_t" =
       (((0 2) (1 2) (2 2)) => ((0 2) (1 2)))
       (((0 2) (1 2) (2 2)) => ((0 2) (1 2) (2 1)))))
     |}]
-;;]
+;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let set_t = (Shrinker.set_t [@mode p])
-let set_tree_using_comparator = (Shrinker.set_tree_using_comparator [@mode p])
+let set_t = Shrinker.set_t
+let set_tree_using_comparator = Shrinker.set_tree_using_comparator
 
 let%expect_test "set_t" =
   test_shrinker
-    ((Shrinker.set_t [@mode p]) (natural_number_shrinker [@mode p]))
+    (Shrinker.set_t natural_number_shrinker)
     (m_set (module Int) (m_nat ~up_to:5));
   [%expect
     {|
@@ -657,7 +646,7 @@ let%expect_test "set_t" =
       ((2 3) => (1 3))
       ((2 3) => (2))))
     |}]
-;;]
+;;
 
 let of_lazy = Shrinker.of_lazy
 

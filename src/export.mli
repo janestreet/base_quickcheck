@@ -33,10 +33,6 @@ val quickcheck_shrinker_int32 : int32 Shrinker.t
 val quickcheck_shrinker_int64 : int64 Shrinker.t
 val quickcheck_shrinker_nativeint : nativeint Shrinker.t
 val quickcheck_shrinker_float : float Shrinker.t
-
-[%%template:
-[@@@mode.default p = (portable, nonportable)]
-
 val quickcheck_generator_option : 'a. 'a Generator.t -> 'a option Generator.t
 val quickcheck_generator_or_null : 'a Generator.t -> 'a or_null Generator.t
 val quickcheck_generator_list : 'a. 'a Generator.t -> 'a list Generator.t
@@ -57,4 +53,4 @@ val quickcheck_shrinker_list : 'a. 'a Shrinker.t -> 'a list Shrinker.t
 val quickcheck_shrinker_array : 'a Shrinker.t -> 'a array Shrinker.t
 val quickcheck_shrinker_iarray : 'a Shrinker.t -> 'a iarray Shrinker.t
 val quickcheck_shrinker_ref : 'a. 'a Shrinker.t -> 'a ref Shrinker.t
-val quickcheck_shrinker_lazy_t : 'a Shrinker.t -> 'a Lazy.t Shrinker.t]
+val quickcheck_shrinker_lazy_t : 'a Shrinker.t -> 'a Lazy.t Shrinker.t

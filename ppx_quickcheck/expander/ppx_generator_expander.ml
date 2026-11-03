@@ -28,8 +28,7 @@ let arrow
   | Nolabel -> unlabelled
   | Labelled _ | Optional _ ->
     [%expr
-      (Ppx_quickcheck_runtime.Base_quickcheck.Generator.map
-      [@mode [%e portability_mode ~loc ~portable_value]])
+      Ppx_quickcheck_runtime.Base_quickcheck.Generator.map
         ~f:[%e fn_map_label ~loc ~from:Nolabel ~to_:arg_label]
         [%e unlabelled]]
 ;;
@@ -39,8 +38,7 @@ let compound_generator ~loc ~make_compound_expr ~portable_value generator_list =
   let size_pat, size_expr = gensym "size" loc in
   let random_pat, random_expr = gensym "random" loc in
   [%expr
-    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
-    [@mode [%e portability_mode ~loc ~portable_value]])
+    Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
       (fun ~size:[%p size_pat] ~random:[%p random_pat] () ->
          [%e
            make_compound_expr
@@ -79,7 +77,7 @@ let does_refer_to name_set =
       match ty.ptyp_desc with
       | Ptyp_constr (name, args) ->
         acc
-        || Set.mem name_set (Longident.name name.txt)
+        || String.Set.mem name_set (Longident.name name.txt)
         || List.exists args ~f:(fun arg -> self#core_type arg false)
       | _ -> super#core_type ty acc
   end
@@ -132,8 +130,7 @@ let variant
   | [], clauses | clauses, [] ->
     let pairs = List.filter_map clauses ~f:make_pair in
     [%expr
-      (Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
-      [@mode [%e portability_mode ~loc ~portable_value]])
+      Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
         [%e elist ~loc pairs]]
   | recursive_clauses, nonrecursive_clauses ->
     let size_pat, size_expr = gensym "size" loc in
@@ -155,12 +152,10 @@ let variant
              let loc = { (Clause.location clause) with loc_ghost = true } in
              let gen_expr =
                [%expr
-                 (Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
-                 [@mode [%e portability_mode ~loc ~portable_value]])
+                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                    Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                    ~f:(fun [%p size_pat] ->
-                     (Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
-                     [@mode [%e portability_mode ~loc ~portable_value]])
+                     Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                        ~size:(Ppx_quickcheck_runtime.Base.Int.pred [%e size_expr])
                        [%e make_generator clause])]
              in
@@ -170,16 +165,13 @@ let variant
     let body =
       [%expr
         let [%p nonrec_pat] =
-          (Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
-          [@mode [%e portability_mode ~loc ~portable_value]])
+          Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
             [%e elist ~loc nonrec_exprs]
         and [%p rec_pat] =
-          (Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
-          [@mode [%e portability_mode ~loc ~portable_value]])
+          Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
             [%e elist ~loc (nonrec_exprs @ rec_exprs)]
         in
-        (Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
-        [@mode [%e portability_mode ~loc ~portable_value]])
+        Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
           Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
           ~f:(function
           | 0 -> [%e nonrec_expr]

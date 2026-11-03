@@ -17,31 +17,20 @@ include With_basic_types.S with type 'a t := 'a t (** @inline *)
     function on them, then observes the corresponding outputs. *)
 val fn : 'a 'b. 'a Generator.t -> 'b t -> ('a -> 'b) t
 
-val%template map_t : 'key t -> 'data t -> ('key, 'data, 'cmp) Map.t t
-[@@mode p = (nonportable, portable)]
-
-val%template set_t : 'elt t -> ('elt, 'cmp) Set.t t [@@mode p = (nonportable, portable)]
-
-val%template map_tree
-  :  'key t
-  -> 'data t
-  -> ('key, 'data, 'cmp) Map.Using_comparator.Tree.t t
-[@@mode p = (nonportable, portable)]
-
-val%template set_tree : 'elt t -> ('elt, 'cmp) Set.Using_comparator.Tree.t t
-[@@mode p = (nonportable, portable)]
+val map_t : 'key t -> 'data t -> ('key, 'data, 'cmp) Map.t t
+val set_t : 'elt t -> ('elt, 'cmp) Set.t t
+val map_tree : 'key t -> 'data t -> ('key, 'data, 'cmp) Map.Using_comparator.Tree.t t
+val set_tree : 'elt t -> ('elt, 'cmp) Set.Using_comparator.Tree.t t
 
 (** {2 Observers Based on Hash Functions} *)
 
 (** Creates an observer that just calls a hash function. This is a good default for most
     hashable types not covered by the basic observers above. *)
-val%template of_hash_fold : (Hash.state -> 'a -> Hash.state) -> 'a t
-[@@mode p = (nonportable, portable)]
+val of_hash_fold : (Hash.state -> 'a -> Hash.state) -> 'a t
 
 (** {2 Modifying Observers} *)
 
-val%template unmap : 'a 'b. 'a t -> f:('b -> 'a) -> 'b t
-[@@mode p = (nonportable, portable)]
+val unmap : 'a 'b. 'a t -> f:('b -> 'a) -> 'b t
 
 (** {2 Observers for Recursive Types} *)
 
@@ -71,21 +60,13 @@ val of_portable_lazy : 'a t Portable_lazy.t -> 'a t
 
     Most users do not need to call these functions. *)
 
-val%template create : ('a -> size:int -> hash:Hash.state -> Hash.state) -> 'a t
-[@@mode p = (nonportable, portable)]
-
+val create : ('a -> size:int -> hash:Hash.state -> Hash.state) -> 'a t
 val observe : 'a t -> 'a -> size:int -> hash:Hash.state -> Hash.state
 
 module Via_thunk : sig
   type 'a thunk := unit -> 'a
 
-  val%template create
-    : 'a.
-    ('a thunk -> size:int -> hash:Hash.state -> Hash.state) -> 'a t
-  [@@mode p = (nonportable, portable)]
-
+  val create : 'a. ('a thunk -> size:int -> hash:Hash.state -> Hash.state) -> 'a t
   val observe : 'a. 'a t -> 'a thunk -> size:int -> hash:Hash.state -> Hash.state
-
-  val%template unmap : 'a 'b. 'a t -> f:('b thunk -> 'a thunk) -> 'b t
-  [@@mode p = (nonportable, portable)]
+  val unmap : 'a 'b. 'a t -> f:('b thunk -> 'a thunk) -> 'b t
 end

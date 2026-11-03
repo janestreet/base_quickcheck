@@ -1,6 +1,7 @@
-include Base
+include Ppx_helpers.Base_lite
 include Ppxlib
 include Ast_builder.Default
+module Obj = Basement.Stdlib_shim.Obj
 
 (* errors and error messages *)
 
@@ -18,7 +19,7 @@ let lident_loc = loc_map ~f:lident
 let prefixed_type_name ~name_is_portable prefix type_name =
   let type_name, suffix = Ppx_helpers.demangle_template type_name in
   (* Notice the potential clash if [type_name] is portable. *)
-  let suffix = suffix ^ if name_is_portable then "__portable" else "" in
+  let suffix = suffix in
   match type_name with
   | "t" -> prefix ^ suffix
   | "t_u" -> prefix ^ "_u" ^ suffix

@@ -1,16 +1,12 @@
 open! Base
+include Generator_intf.Definitions
 
-module%template Maybe_portable = struct
-  let[@mode nonportable] wrap = Fn.id
-  let[@mode portable] wrap = Modes.Portable.wrap
-  let[@mode nonportable] unwrap = Fn.id
-  let[@mode portable] unwrap = Modes.Portable.unwrap
-  let[@mode nonportable] wrap_list = Fn.id
-  let[@mode portable] wrap_list = Modes.Portable.wrap_list
-  let[@mode nonportable] unwrap_list = Fn.id
-  let[@mode portable] unwrap_list = Modes.Portable.unwrap_list
-  let[@mode nonportable] unwrap_iarray = Fn.id
-  let[@mode portable] unwrap_iarray = Modes.Portable.unwrap_iarray
+module Maybe_portable = struct
+  let wrap = Fn.id
+  let unwrap = Fn.id
+  let wrap_list = Fn.id
+  let unwrap_list = Fn.id
+  let unwrap_iarray = Fn.id
 end
 
 type 'a thunk = unit -> 'a
@@ -18,15 +14,11 @@ type 'a thunk = unit -> 'a
 module T : sig
   type +'a t
 
-  val%template create : 'a. (size:int -> random:Splittable_random.t -> 'a) -> 'a t
-  [@@mode p = (nonportable, portable)]
-
+  val create : 'a. (size:int -> random:Splittable_random.t -> 'a) -> 'a t
   val generate : 'a. 'a t -> size:int -> random:Splittable_random.t -> 'a
 
   module Via_thunk : sig
-    val%template create : 'a. (size:int -> random:Splittable_random.t -> 'a thunk) -> 'a t
-    [@@mode p = (nonportable, portable)]
-
+    val create : 'a. (size:int -> random:Splittable_random.t -> 'a thunk) -> 'a t
     val generate : 'a. 'a t -> size:int -> random:Splittable_random.t -> 'a thunk
   end
 end = struct
@@ -38,7 +30,7 @@ end = struct
   ;;
 
   module Via_thunk = struct
-    let%template create f = f [@@mode __ = (nonportable, portable)]
+    let create f = f
 
     let generate t ~size ~random =
       check_size ~size;
@@ -46,11 +38,10 @@ end = struct
     ;;
   end
 
-  let%template create f =
-    (Via_thunk.create [@mode p]) (fun ~size ~random ->
+  let create f =
+    Via_thunk.create (fun ~size ~random ->
       let x = f ~size ~random in
       fun () -> x)
-  [@@mode p = (nonportable, portable)]
   ;;
 
   let generate t ~size ~random = Via_thunk.generate t ~size ~random ()
@@ -61,26 +52,16 @@ include T
 module Via_thunk = struct
   include Via_thunk
 
-  let%template map t ~f =
-    (create [@mode p]) (fun ~size ~random -> f (generate t ~size ~random))
-  [@@mode p = (nonportable, portable)]
-  ;;
+  let map t ~f = create (fun ~size ~random -> f (generate t ~size ~random))
 end
 
-let%template size = (create [@mode portable]) (fun ~size ~random:_ -> size)
+let size = create (fun ~size ~random:_ -> size)
+let return (type a) (x : a) = create (fun ~size:_ ~random:_ -> x)
 
-let%template return (type a) (x : a) = (create [@mode p]) (fun ~size:_ ~random:_ -> x)
-[@@mode (p, c) = ((nonportable, uncontended), (portable, contended))]
-;;
-
-include%template struct
-  [@@@mode p = (nonportable, portable)]
-
+include struct
   open struct
-    let create = (create [@mode p])
+    let create = create
   end
-
-  [@@@mode.default p]
 
   let fn dom rng =
     create (fun ~size ~random ->
@@ -110,7 +91,7 @@ include%template struct
     create loop
   ;;
 
-  let filter t ~f = (filter_map [@mode p]) t ~f:(fun x -> if f x then Some x else None)
+  let filter t ~f = filter_map t ~f:(fun x -> if f x then Some x else None)
   let map t ~f = create (fun ~size ~random -> f (generate t ~size ~random))
 
   let apply tf tx =
@@ -149,12 +130,12 @@ include%template struct
       f a b c)
   ;;
 
-  let both a b = (map2 [@mode p]) a b ~f:(fun x y -> x, y)
-  let join t = (bind [@mode p]) t ~f:Fn.id
-  let ignore_m t = (map [@mode p]) t ~f:ignore
+  let both a b = map2 a b ~f:(fun x y -> x, y)
+  let join t = bind t ~f:Fn.id
+  let ignore_m t = map t ~f:ignore
 end
 
-let (_ : _) = apply__portable, all_unit__portable, map3__portable, ignore_m__portable
+let (_ : _) = apply, all_unit, map3, ignore_m
 let ( >>| ) t f = map t ~f
 let ( >>= ) t f = bind t ~f
 let ( <*> ) = apply
@@ -173,55 +154,50 @@ module Monad_infix = struct
   let ( >>= ) = ( >>= )
 end
 
-let%template of_list (type a) (list : a list) =
+let of_list (type a) (list : a list) =
   if List.is_empty list
   then Error.raise_s [%message "Base_quickcheck.Generator.of_list: empty list"];
-  let list = list |> (Maybe_portable.wrap_list [@mode p]) in
+  let list = list |> Maybe_portable.wrap_list in
   let iarray = Iarray.of_list list in
-  let iarray = iarray |> (Maybe_portable.unwrap_iarray [@mode p]) in
+  let iarray = iarray |> Maybe_portable.unwrap_iarray in
   let lo = 0 in
   let hi = Iarray.length iarray - 1 in
-  (create [@mode p]) (fun ~size:_ ~random ->
+  create (fun ~size:_ ~random ->
     let index = Splittable_random.int random ~lo ~hi in
     iarray.:(index))
-[@@mode (p, c) = ((nonportable, uncontended), (portable, contended))]
 ;;
 
-let%template union list = (join [@mode p]) ((of_list [@mode p]) list)
-[@@mode p = (nonportable, portable)]
-;;
+let union list = join (of_list list)
 
 module Syntax = struct
   open struct
-    module Open_on_rhs = struct end
-
-    module%template [@mode p = portable] Open_on_rhs = struct
-      let map = (map [@mode p])
-      let ( >>| ) t f = (map [@mode p]) t ~f
-      let of_list = (of_list [@mode p])
-      let union = (union [@mode p])
-      let filter = (filter [@mode p])
+    module Open_on_rhs = struct
+      let map = map
+      let ( >>| ) t f = map t ~f
+      let of_list = of_list
+      let union = union
+      let filter = filter
     end
   end
 
-  module%template [@mode p = (nonportable, portable)] Let_syntax = struct
-    let return = (return [@mode p])
-    let ( >>= ) t f = (bind [@mode p]) t ~f
-    let ( >>| ) t f = (map [@mode p]) t ~f
+  module Let_syntax = struct
+    let return = return
+    let ( >>= ) t f = bind t ~f
+    let ( >>| ) t f = map t ~f
 
     module Let_syntax = struct
-      let return = (return [@mode p])
-      let bind = (bind [@mode p])
-      let map = (map [@mode p])
-      let both = (both [@mode p])
+      let return = return
+      let bind = bind
+      let map = map
+      let both = both
 
-      module%template Open_on_rhs = Open_on_rhs [@mode p]
+      module Open_on_rhs = Open_on_rhs
     end
   end
 end
 
 module Portable = struct
-  module%template Let_syntax = Syntax.Let_syntax [@mode portable]
+  module Let_syntax = Syntax.Let_syntax
 end
 
 include Syntax
@@ -269,24 +245,13 @@ include struct
       let choice = Splittable_random.float random ~lo:0. ~hi:total_weight in
       weighted_find alist choice)
   ;;
-
-  let%template of_weighted_list (type a) (alist : (float, a) List.Assoc.t) =
-    let total_weight = total_weight alist in
-    (create [@mode portable]) (fun ~size:_ ~random ->
-      let choice = Splittable_random.float random ~lo:0. ~hi:total_weight in
-      weighted_find alist choice)
-  [@@mode portable]
-  ;;
 end
 
-let%template weighted_union alist = (join [@mode p]) ((of_weighted_list [@mode p]) alist)
-[@@mode p = (nonportable, portable)]
-;;
-
+let weighted_union alist = join (of_weighted_list alist)
 let of_lazy lazy_t = create (fun ~size ~random -> generate (force lazy_t) ~size ~random)
 
-let%template of_portable_lazy portable_lazy_t =
-  (create [@mode portable]) (fun ~size ~random ->
+let of_portable_lazy portable_lazy_t =
+  create (fun ~size ~random ->
     generate (Portable_lazy.force portable_lazy_t) ~size ~random)
 ;;
 
@@ -295,46 +260,35 @@ include struct
     let rec lazy_t = lazy (of_generator (of_lazy lazy_t)) in
     force lazy_t
   ;;
-
-  let%template fixed_point of_generator =
-    let portable_lazy_t =
-      Portable_lazy.from_fun_fixed (fun portable_lazy_t ->
-        of_generator (of_portable_lazy portable_lazy_t))
-    in
-    Portable_lazy.force portable_lazy_t
-  [@@mode p = portable]
-  ;;
 end
 
-let%template weighted_recursive_union (nonrec_list : (float * 'a t) list) ~f =
-  let open Syntax.Let_syntax [@mode p] in
-  (fixed_point [@mode p]) (fun self ->
+let weighted_recursive_union (nonrec_list : (float * 'a t) list) ~f =
+  let open Syntax.Let_syntax in
+  fixed_point (fun self ->
     let rec_list : (float * 'a t) list =
-      (Maybe_portable.wrap_list [@mode p]) (f self)
+      Maybe_portable.wrap_list (f self)
       |> List.map ~f:(fun elem ->
-        let w, t = (Maybe_portable.unwrap [@mode p]) elem in
-        (Maybe_portable.wrap [@mode p])
+        let w, t = Maybe_portable.unwrap elem in
+        Maybe_portable.wrap
           ( w
           , let%bind n = size in
             with_size ~size:(n - 1) t ))
-      |> (Maybe_portable.unwrap_list [@mode p])
+      |> Maybe_portable.unwrap_list
     in
     if List.is_empty nonrec_list || List.is_empty rec_list
     then
       raise_s
         [%message
           "Base_quickcheck.Generator.weighted_recursive_union: lists must be non-empty"];
-    let nonrec_gen = (weighted_union [@mode p]) nonrec_list in
+    let nonrec_gen = weighted_union nonrec_list in
     let rec_gen =
-      (weighted_union [@mode p])
-        ((Maybe_portable.wrap_list [@mode p]) nonrec_list
-         @ (Maybe_portable.wrap_list [@mode p]) rec_list
-         |> (Maybe_portable.unwrap_list [@mode p]))
+      weighted_union
+        (Maybe_portable.wrap_list nonrec_list @ Maybe_portable.wrap_list rec_list
+         |> Maybe_portable.unwrap_list)
     in
     match%bind size with
     | 0 -> nonrec_gen
     | _ -> rec_gen)
-[@@mode p = (nonportable, portable)]
 ;;
 
 let recursive_union nonrec_list ~f =
@@ -342,8 +296,8 @@ let recursive_union nonrec_list ~f =
   weighted_recursive_union (weighted nonrec_list) ~f:(fun self -> weighted (f self))
 ;;
 
-let%template sizes ?(min_length = 0) ?(max_length = Int.max_value) () =
-  (create [@mode portable]) (fun ~size ~random ->
+let sizes ?(min_length = 0) ?(max_length = Int.max_value) () =
+  create (fun ~size ~random ->
     assert (min_length <= max_length);
     let upper_bound = min_length + size in
     let max_length =
@@ -375,49 +329,27 @@ let%template sizes ?(min_length = 0) ?(max_length = Int.max_value) () =
       Array.to_list sizes))
 ;;
 
-let%template unit = (return [@mode portable]) ()
-
-let%template bool =
-  (create [@mode portable]) (fun ~size:_ ~random -> Splittable_random.bool random)
-;;
-
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
-let option value_t =
-  (union [@mode p])
-    [ (map [@mode p]) unit ~f:(fun () -> None); (map [@mode p]) value_t ~f:Option.return ]
-;;
-
-let or_null value_t =
-  (union [@mode p])
-    [ (map [@mode p]) unit ~f:(fun () -> Null); (map [@mode p]) value_t ~f:Or_null.this ]
-;;
-
-let either fst_t snd_t =
-  (union [@mode p])
-    [ (map [@mode p]) fst_t ~f:Either.first; (map [@mode p]) snd_t ~f:Either.second ]
-;;
-
-let result ok_t err_t =
-  (map [@mode p]) ((either [@mode p]) ok_t err_t) ~f:Result.of_either
-;;
+let unit = return ()
+let bool = create (fun ~size:_ ~random -> Splittable_random.bool random)
+let option value_t = union [ map unit ~f:(fun () -> None); map value_t ~f:Option.return ]
+let or_null value_t = union [ map unit ~f:(fun () -> Null); map value_t ~f:Or_null.this ]
+let either fst_t snd_t = union [ map fst_t ~f:Either.first; map snd_t ~f:Either.second ]
+let result ok_t err_t = map (either ok_t err_t) ~f:Result.of_either
 
 let list_generic ?min_length ?max_length elt_gen =
-  let open Syntax.Let_syntax [@mode p] in
+  let open Syntax.Let_syntax in
   let%bind sizes = sizes ?min_length ?max_length () in
-  List.map sizes ~f:(fun size ->
-    (with_size [@mode p]) ~size elt_gen |> (Maybe_portable.wrap [@mode p]))
-  |> (Maybe_portable.unwrap_list [@mode p])
-  |> (all [@mode p])
+  List.map sizes ~f:(fun size -> with_size ~size elt_gen |> Maybe_portable.wrap)
+  |> Maybe_portable.unwrap_list
+  |> all
 ;;
 
-let list elt_gen = (list_generic [@mode p]) elt_gen
-let list_non_empty elt_gen = (list_generic [@mode p]) ~min_length:1 elt_gen
+let list elt_gen = list_generic elt_gen
+let list_non_empty elt_gen = list_generic ~min_length:1 elt_gen
 
 let list_with_length elt_gen ~length =
-  (list_generic [@mode p]) ~min_length:length ~max_length:length elt_gen
-;;]
+  list_generic ~min_length:length ~max_length:length elt_gen
+;;
 
 let list_filtered elts =
   let elts = Array.of_list elts in
@@ -446,8 +378,8 @@ let list_permutations list =
     Array.to_list array)
 ;;
 
-let%template fold_until ?min_length ?max_length ~init ~f ~finish () =
-  let open Syntax.Let_syntax [@mode p] in
+let fold_until ?min_length ?max_length ~init ~f ~finish () =
+  let open Syntax.Let_syntax in
   let%bind sizes = sizes ?min_length ?max_length () in
   let open Syntax.Let_syntax in
   let rec loop acc sizes =
@@ -459,19 +391,15 @@ let%template fold_until ?min_length ?max_length ~init ~f ~finish () =
        | Continue acc -> loop acc sizes)
   in
   loop init sizes
-[@@mode p = (nonportable, portable)]
 ;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
+let array t = map (list t) ~f:Array.of_list
+let iarray t = map (list t) ~f:Iarray.of_list
+let ref t = map t ~f:Ref.create
+let lazy_t t = map t ~f:Lazy.from_val
 
-let array t = (map [@mode p]) ((list [@mode p]) t) ~f:Array.of_list
-let iarray t = (map [@mode p]) ((list [@mode p]) t) ~f:Iarray.of_list
-let ref t = (map [@mode p]) t ~f:Ref.create
-let lazy_t t = (map [@mode p]) t ~f:Lazy.from_val]
-
-let%template char_uniform_inclusive lo hi =
-  (create [@mode portable]) (fun ~size:_ ~random ->
+let char_uniform_inclusive lo hi =
+  create (fun ~size:_ ~random ->
     Splittable_random.int random ~lo:(Char.to_int lo) ~hi:(Char.to_int hi)
     |> Char.unsafe_of_int)
 ;;
@@ -481,36 +409,31 @@ let char_lowercase = char_uniform_inclusive 'a' 'z'
 let char_digit = char_uniform_inclusive '0' '9'
 let char_print_uniform = char_uniform_inclusive ' ' '~'
 let char_uniform = char_uniform_inclusive Char.min_value Char.max_value
-let%template char_alpha = (union [@mode portable]) [ char_lowercase; char_uppercase ]
+let char_alpha = union [ char_lowercase; char_uppercase ]
 
-let%template char_alphanum =
-  (weighted_union [@mode portable])
+let char_alphanum =
+  weighted_union
     (* Most people probably expect this to be a uniform distribution, not weighted toward
        digits like we would get with [union] (since there are fewer digits than letters). *)
     [ 52., char_alpha; 10., char_digit ]
 ;;
 
-let%template char_whitespace =
-  (of_list [@mode portable]) (List.filter Char.all ~f:Char.is_whitespace)
-;;
+let char_whitespace = of_list (List.filter Char.all ~f:Char.is_whitespace)
+let char_print = weighted_union [ 10., char_alphanum; 1., char_print_uniform ]
 
-let%template char_print =
-  (weighted_union [@mode portable]) [ 10., char_alphanum; 1., char_print_uniform ]
-;;
-
-let%template char =
-  (weighted_union [@mode portable])
+let char =
+  weighted_union
     [ 100., char_print
     ; 10., char_uniform
-    ; 1., (return [@mode portable]) Char.min_value
-    ; 1., (return [@mode portable]) Char.max_value
+    ; 1., return Char.min_value
+    ; 1., return Char.max_value
     ]
 ;;
 
 (* Produces a number from 0 or 1 to size + 1, weighted high. We have found this
    distribution empirically useful for string lengths. *)
-let%template small_int ~allow_zero =
-  (create [@mode portable]) (fun ~size ~random ->
+let small_int ~allow_zero =
+  create (fun ~size ~random ->
     let lower_bound = if allow_zero then 0 else 1 in
     let upper_bound = size + 1 in
     let weighted_low =
@@ -532,12 +455,12 @@ module type Int_with_random = sig
   val log_uniform : Splittable_random.t -> lo:t -> hi:t -> t
 end
 
-module%template For_integer (Integer : Int_with_random) = struct
+module For_integer (Integer : Int_with_random) = struct
   let geometric (lo : Integer.t) ~p =
     if Float.equal p 1.
-    then (return [@mode portable]) lo
+    then return lo
     else if Float.equal p 0.
-    then (return [@mode portable]) Integer.max_value
+    then return Integer.max_value
     else if Float.( < ) p 0. || Float.( > ) p 1. || Float.is_nan p
     then (
       match
@@ -549,7 +472,7 @@ module%template For_integer (Integer : Int_with_random) = struct
          using [log]. We convert to geometric with [round_down]. Then we bounds check and
          return. *)
       let denominator = Float.log1p (-.p) in
-      (create [@mode portable]) (fun ~size:_ ~random ->
+      create (fun ~size:_ ~random ->
         let uniform = Splittable_random.unit_float random in
         let exponential = Float.log uniform /. denominator in
         let float = Float.round_down exponential in
@@ -561,19 +484,15 @@ module%template For_integer (Integer : Int_with_random) = struct
   ;;
 
   let uniform_inclusive lo hi =
-    (create [@mode portable]) (fun ~size:_ ~random -> Integer.uniform random ~lo ~hi)
+    create (fun ~size:_ ~random -> Integer.uniform random ~lo ~hi)
   ;;
 
   let log_uniform_inclusive lo hi =
-    (create [@mode portable]) (fun ~size:_ ~random -> Integer.log_uniform random ~lo ~hi)
+    create (fun ~size:_ ~random -> Integer.log_uniform random ~lo ~hi)
   ;;
 
   let non_uniform f lo hi =
-    (weighted_union [@mode portable])
-      [ 0.05, (return [@mode portable]) lo
-      ; 0.05, (return [@mode portable]) hi
-      ; 0.9, f lo hi
-      ]
+    weighted_union [ 0.05, return lo; 0.05, return hi; 0.9, f lo hi ]
   ;;
 
   let inclusive = non_uniform uniform_inclusive
@@ -703,9 +622,9 @@ let float_exponent_weighted_high lower_bound upper_bound =
 ;;
 
 (* We weight exponents such that values near 1 are more likely. *)
-let%template float_exponent =
+let float_exponent =
   let midpoint = Float.ieee_exponent 1. in
-  (union [@mode portable])
+  union
     [ float_exponent_weighted_high float_min_normal_exponent midpoint
     ; float_exponent_weighted_low midpoint float_max_normal_exponent
     ]
@@ -719,9 +638,9 @@ let float_zero =
     ~mantissa:float_zero_mantissa
 ;;
 
-let%template float_subnormal =
+let float_subnormal =
   let%map.Portable negative = bool
-  and exponent = (return [@mode portable]) float_subnormal_exponent
+  and exponent = return float_subnormal_exponent
   and mantissa =
     For_int63.log_inclusive float_min_subnormal_mantissa float_max_subnormal_mantissa
   in
@@ -743,9 +662,9 @@ let float_infinite =
     ~mantissa:float_inf_mantissa
 ;;
 
-let%template float_nan =
+let float_nan =
   let%map.Portable negative = bool
-  and exponent = (return [@mode portable]) float_nan_exponent
+  and exponent = return float_nan_exponent
   and mantissa = For_int63.inclusive float_min_nan_mantissa float_max_nan_mantissa in
   Float.create_ieee_exn ~negative ~exponent ~mantissa
 ;;
@@ -768,13 +687,13 @@ let float_weight_of_class c =
   | Nan -> 1.
 ;;
 
-let%template float_matching_classes filter =
+let float_matching_classes filter =
   List.filter_map Float.Class.all ~f:(fun c ->
     if filter c
     then Some { Modes.Portable.portable = float_weight_of_class c, float_of_class c }
     else None)
   |> Modes.Portable.unwrap_list
-  |> (weighted_union [@mode portable])
+  |> weighted_union
 ;;
 
 let float_finite =
@@ -817,7 +736,7 @@ let float_negative_or_zero =
   ~-.(Float.abs t)
 ;;
 
-let%template float_uniform_exclusive lower_bound upper_bound =
+let float_uniform_exclusive lower_bound upper_bound =
   let open Float.O in
   if (not (Float.is_finite lower_bound)) || not (Float.is_finite upper_bound)
   then
@@ -835,48 +754,40 @@ let%template float_uniform_exclusive lower_bound upper_bound =
         "Float.uniform_exclusive: requested range is empty"
           (lower_bound : float)
           (upper_bound : float)];
-  (create [@mode portable]) (fun ~size:_ ~random ->
+  create (fun ~size:_ ~random ->
     Splittable_random.float random ~lo:lower_inclusive ~hi:upper_inclusive)
 ;;
 
-let%template float_inclusive lower_bound upper_bound =
+let float_inclusive lower_bound upper_bound =
   if Float.equal lower_bound upper_bound
-  then (return [@mode portable]) lower_bound
+  then return lower_bound
   else if Float.( = ) (Float.one_ulp `Up lower_bound) upper_bound
-  then
-    (union [@mode portable])
-      [ (return [@mode portable]) lower_bound; (return [@mode portable]) upper_bound ]
+  then union [ return lower_bound; return upper_bound ]
   else
-    (weighted_union [@mode portable])
-      [ 0.05, (return [@mode portable]) lower_bound
-      ; 0.05, (return [@mode portable]) upper_bound
+    weighted_union
+      [ 0.05, return lower_bound
+      ; 0.05, return upper_bound
       ; 0.9, float_uniform_exclusive lower_bound upper_bound
       ]
 ;;
 
-[%%template
-[@@@mode.default p = (nonportable, portable)]
-
 let string_with_length_of char_gen ~length =
-  (list_with_length [@mode p]) char_gen ~length |> (map [@mode p]) ~f:String.of_char_list
+  list_with_length char_gen ~length |> map ~f:String.of_char_list
 ;;
 
 let string_of char_gen =
-  (bind [@mode p]) small_positive_or_zero_int ~f:(fun length ->
-    (string_with_length_of [@mode p]) char_gen ~length)
+  bind small_positive_or_zero_int ~f:(fun length ->
+    string_with_length_of char_gen ~length)
 ;;
 
 let string_non_empty_of char_gen =
-  (bind [@mode p]) small_strictly_positive_int ~f:(fun length ->
-    (string_with_length_of [@mode p]) char_gen ~length)
-;;]
-
-let%template string = (string_of [@mode portable]) char
-let%template string_non_empty = (string_non_empty_of [@mode portable]) char
-
-let%template string_with_length ~length =
-  (string_with_length_of [@mode portable]) char ~length
+  bind small_strictly_positive_int ~f:(fun length ->
+    string_with_length_of char_gen ~length)
 ;;
+
+let string = string_of char
+let string_non_empty = string_non_empty_of char
+let string_with_length ~length = string_with_length_of char ~length
 
 module Edit_string = struct
   let edit_insert string =
@@ -934,11 +845,11 @@ let string_like string =
   Edit_string.edit string n_times
 ;;
 
-let%template bytes = (map [@mode portable]) string ~f:Bytes.of_string
+let bytes = map string ~f:Bytes.of_string
 
-let%template sexp_of atom =
-  (fixed_point [@mode p]) (fun self ->
-    let open Syntax.Let_syntax [@mode p] in
+let sexp_of atom =
+  fixed_point (fun self ->
+    let open Syntax.Let_syntax in
     let%bind size in
     (* choose a number weighted low so we have a decreasing, but not vanishing, chance to
        generate atoms as size grows *)
@@ -952,57 +863,50 @@ let%template sexp_of atom =
     | _ ->
       let%map list = list self in
       Sexp.List list)
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template sexp = (sexp_of [@mode portable]) string
+let sexp = sexp_of string
 
-let%template map_tree_using_comparator ~comparator key_gen data_gen =
-  (list [@mode p]) key_gen
-  |> (bind [@mode p]) ~f:(fun keys ->
+let map_tree_using_comparator ~comparator key_gen data_gen =
+  list key_gen
+  |> bind ~f:(fun keys ->
     let keys = List.dedup_and_sort keys ~compare:(Comparator.compare comparator) in
-    let%bind data = (list_with_length [@mode p]) data_gen ~length:(List.length keys) in
+    let%bind data = list_with_length data_gen ~length:(List.length keys) in
     return (Map.Using_comparator.Tree.of_alist_exn ~comparator (List.zip_exn keys data)))
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template set_tree_using_comparator ~comparator elt_gen =
-  (map [@mode p]) ((list [@mode p]) elt_gen) ~f:(fun elts ->
-    Set.Using_comparator.Tree.of_list ~comparator elts)
-[@@mode p = (nonportable, portable)]
+let set_tree_using_comparator ~comparator elt_gen =
+  map (list elt_gen) ~f:(fun elts -> Set.Using_comparator.Tree.of_list ~comparator elts)
 ;;
 
-let%template map_t_m (type cmp) m key_gen data_gen =
+let map_t_m (type cmp) m key_gen data_gen =
   let (comparator : (_, cmp) Comparator.t) = Comparator.of_module m in
-  (map_tree_using_comparator [@mode p]) ~comparator key_gen data_gen
-  |> (map [@mode p]) ~f:(fun tree -> Map.Using_comparator.of_tree ~comparator tree)
-[@@mode p = (nonportable, portable)]
+  map_tree_using_comparator ~comparator key_gen data_gen
+  |> map ~f:(fun tree -> Map.Using_comparator.of_tree ~comparator tree)
 ;;
 
-let%template set_t_m (type cmp) m elt_gen =
+let set_t_m (type cmp) m elt_gen =
   let (comparator : (_, cmp) Comparator.t) = Comparator.of_module m in
-  (set_tree_using_comparator [@mode p]) ~comparator elt_gen
-  |> (map [@mode p]) ~f:(fun tree -> Set.Using_comparator.of_tree ~comparator tree)
-[@@mode p = (nonportable, portable)]
+  set_tree_using_comparator ~comparator elt_gen
+  |> map ~f:(fun tree -> Set.Using_comparator.of_tree ~comparator tree)
 ;;
 
-let%template bigarray1 t kind layout ~length =
-  let open Syntax.Let_syntax [@mode p] in
+let bigarray1 t kind layout ~length =
+  let open Syntax.Let_syntax in
   let%map elts =
     match length with
-    | None -> (list [@mode p]) t
-    | Some length -> (list_with_length [@mode p]) t ~length
+    | None -> list t
+    | Some length -> list_with_length t ~length
   in
   let elts = Array.of_list elts in
   let dim = Array.length elts in
   let offset = Bigarray_helpers.Layout.offset layout in
   Bigarray_helpers.Array1.init kind layout dim ~f:(fun i -> elts.(i - offset))
-[@@mode p = (nonportable, portable)]
 ;;
 
-let%template bigstring_gen = (bigarray1 [@mode portable]) char Char C_layout
-let%template float32_vec_gen = (bigarray1 [@mode portable]) float Float32 Fortran_layout
-let%template float64_vec_gen = (bigarray1 [@mode portable]) float Float64 Fortran_layout
+let bigstring_gen = bigarray1 char Char C_layout
+let float32_vec_gen = bigarray1 float Float32 Fortran_layout
+let float64_vec_gen = bigarray1 float Float64 Fortran_layout
 let bigstring = bigstring_gen ~length:None
 let float32_vec = float32_vec_gen ~length:None
 let float64_vec = float64_vec_gen ~length:None
@@ -1010,7 +914,7 @@ let bigstring_with_length ~length = bigstring_gen ~length:(Some length)
 let float32_vec_with_length ~length = float32_vec_gen ~length:(Some length)
 let float64_vec_with_length ~length = float64_vec_gen ~length:(Some length)
 
-let%template bigarray2_dim =
+let bigarray2_dim =
   match%bind.Portable size with
   | 0 -> return (0, 0)
   | max_total_size ->
@@ -1030,12 +934,10 @@ let%template bigarray2_dim =
     if%map bool then a, b else b, a
 ;;
 
-let%template bigarray2 t kind layout =
+let bigarray2 t kind layout =
   let%bind.Portable dim1, dim2 = bigarray2_dim in
   let%map.Portable elts =
-    (list_with_length [@mode portable])
-      ~length:dim1
-      ((list_with_length [@mode portable]) ~length:dim2 t)
+    list_with_length ~length:dim1 (list_with_length ~length:dim2 t)
   in
   let elts = Array.of_list_map ~f:Array.of_list elts in
   let offset = Bigarray_helpers.Layout.offset layout in

@@ -257,21 +257,19 @@ module Shrinker = struct
                ignore quickcheck_generator;
                let _pair__042_ =
                  ( 1.
-                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                   .create__portable
+                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                      (fun ~size:_size__047_ ~random:_random__048_ () ->
                         let _x__049_ = (A : t) in
                         _x__049_) )
                and _pair__043_ =
                  ( 1.
-                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                      Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                      ~f:(fun _size__039_ ->
-                       Ppx_quickcheck_runtime.Base_quickcheck.Generator
-                       .with_size__portable
+                       Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                          ~size:(Ppx_quickcheck_runtime.Base.Int.pred _size__039_)
                          (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                          .create__portable
+                          .create
                             (fun ~size:_size__044_ ~random:_random__045_ () ->
                                let _x__046_ =
                                  (B
@@ -287,13 +285,13 @@ module Shrinker = struct
                                _x__046_))) )
                in
                let _gen__040_ =
-                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
                    [ _pair__042_ ]
                and _gen__041_ =
-                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
                    [ _pair__042_; _pair__043_ ]
                in
-               Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                  ~f:(function
                  | 0 -> _gen__040_
@@ -316,21 +314,19 @@ module Shrinker = struct
                ignore quickcheck_generator;
                let _pair__053_ =
                  ( 1.
-                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                   .create__portable
+                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                      (fun ~size:_size__058_ ~random:_random__059_ () ->
                         let _x__060_ = (C : u) in
                         _x__060_) )
                and _pair__054_ =
                  ( 1.
-                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+                 , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                      Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                      ~f:(fun _size__050_ ->
-                       Ppx_quickcheck_runtime.Base_quickcheck.Generator
-                       .with_size__portable
+                       Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                          ~size:(Ppx_quickcheck_runtime.Base.Int.pred _size__050_)
                          (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                          .create__portable
+                          .create
                             (fun ~size:_size__055_ ~random:_random__056_ () ->
                                let _x__057_ =
                                  (D
@@ -346,13 +342,13 @@ module Shrinker = struct
                                _x__057_))) )
                in
                let _gen__051_ =
-                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
                    [ _pair__053_ ]
                and _gen__052_ =
-                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
                    [ _pair__053_; _pair__054_ ]
                in
-               Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                  ~f:(function
                  | 0 -> _gen__051_
@@ -394,7 +390,7 @@ module Shrinker = struct
                in
                ignore quickcheck_observer_u;
                ignore quickcheck_observer;
-               Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
                  (fun _f__030_ ~size:_size__031_ ~hash:_hash__032_ ->
                     let _x__029_ = _f__030_ () in
                     match _x__029_ with
@@ -431,7 +427,7 @@ module Shrinker = struct
                in
                ignore quickcheck_observer_u;
                ignore quickcheck_observer;
-               Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
                  (fun _f__035_ ~size:_size__036_ ~hash:_hash__037_ ->
                     let _x__034_ = _f__035_ () in
                     match _x__034_ with
@@ -489,7 +485,7 @@ module Shrinker = struct
                in
                ignore quickcheck_shrinker_u;
                ignore quickcheck_shrinker;
-               Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
                  (fun _f__019_ ->
                     match _f__019_ () with
                     | (A : t) -> Ppx_quickcheck_runtime.Base.Sequence.round_robin []
@@ -521,7 +517,7 @@ module Shrinker = struct
                in
                ignore quickcheck_shrinker_u;
                ignore quickcheck_shrinker;
-               Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create__portable
+               Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
                  (fun _f__024_ ->
                     match _f__024_ () with
                     | (C : u) -> Ppx_quickcheck_runtime.Base.Sequence.round_robin []
@@ -587,38 +583,37 @@ module Shrinker = struct
           fun _generator__157_ _generator__158_ ->
           let quickcheck_generator__portable _recur__218_ _recur__219_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-              [%portable lazy (quickcheck_generator__portable _recur__218_ _recur__219_)]
+              [%portable lazy (quickcheck_generator _recur__218_ _recur__219_)]
           and quickcheck_generator_u__portable _recur__220_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-              [%portable lazy (quickcheck_generator_u__portable _recur__220_)]
+              [%portable lazy (quickcheck_generator_u _recur__220_)]
           and quickcheck_generator_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
               quickcheck_generator_v
           in
           ignore quickcheck_generator_v;
-          ignore quickcheck_generator_u__portable;
-          ignore quickcheck_generator__portable;
+          ignore quickcheck_generator_u;
+          ignore quickcheck_generator;
           let _pair__162_ =
             ( 1.
-            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create__portable
+            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                 (fun ~size:_size__167_ ~random:_random__168_ () ->
                    let _x__169_ = (A : (_, _) t) in
                    _x__169_) )
           and _pair__163_ =
             ( 1.
-            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                 ~f:(fun _size__159_ ->
-                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size__portable
+                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                     ~size:(Ppx_quickcheck_runtime.Base.Int.pred _size__159_)
-                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                     .create__portable
+                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                        (fun ~size:_size__164_ ~random:_random__165_ () ->
                           let _x__166_ =
                             (B
                                (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
                                 .generate
-                                  (quickcheck_generator_u__portable _generator__157_)
+                                  (quickcheck_generator_u _generator__157_)
                                   ~size:_size__164_
                                   ~random:_random__165_
                                   ())
@@ -627,13 +622,13 @@ module Shrinker = struct
                           _x__166_))) )
           in
           let _gen__160_ =
-            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
               [ _pair__162_ ]
           and _gen__161_ =
-            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
               [ _pair__162_; _pair__163_ ]
           in
-          Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+          Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
             ~f:(function
             | 0 -> _gen__160_
@@ -647,20 +642,20 @@ module Shrinker = struct
           fun _generator__183_ ->
           let quickcheck_generator__portable _recur__218_ _recur__219_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-              [%portable lazy (quickcheck_generator__portable _recur__218_ _recur__219_)]
+              [%portable lazy (quickcheck_generator _recur__218_ _recur__219_)]
           and quickcheck_generator_u__portable _recur__220_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-              [%portable lazy (quickcheck_generator_u__portable _recur__220_)]
+              [%portable lazy (quickcheck_generator_u _recur__220_)]
           and quickcheck_generator_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
               quickcheck_generator_v
           in
           ignore quickcheck_generator_v;
-          ignore quickcheck_generator_u__portable;
-          ignore quickcheck_generator__portable;
+          ignore quickcheck_generator_u;
+          ignore quickcheck_generator;
           let _pair__187_ =
             ( 1.
-            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create__portable
+            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                 (fun ~size:_size__196_ ~random:_random__197_ () ->
                    let _x__198_ =
                      (C
@@ -675,19 +670,18 @@ module Shrinker = struct
                    _x__198_) )
           and _pair__188_ =
             ( 1.
-            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                 ~f:(fun _size__184_ ->
-                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size__portable
+                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                     ~size:(Ppx_quickcheck_runtime.Base.Int.pred _size__184_)
-                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                     .create__portable
+                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                        (fun ~size:_size__190_ ~random:_random__191_ () ->
                           let _x__192_ =
                             (D
                                (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
                                 .generate
-                                  (quickcheck_generator__portable
+                                  (quickcheck_generator
                                      _generator__183_
                                      quickcheck_generator_string)
                                   ~size:_size__190_
@@ -698,13 +692,12 @@ module Shrinker = struct
                           _x__192_))) )
           and _pair__189_ =
             ( 1.
-            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+            , Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
                 Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
                 ~f:(fun _size__184_ ->
-                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size__portable
+                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.with_size
                     ~size:(Ppx_quickcheck_runtime.Base.Int.pred _size__184_)
-                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk
-                     .create__portable
+                    (Ppx_quickcheck_runtime.Base_quickcheck.Generator.Via_thunk.create
                        (fun ~size:_size__193_ ~random:_random__194_ () ->
                           let _x__195_ =
                             (E
@@ -719,13 +712,13 @@ module Shrinker = struct
                           _x__195_))) )
           in
           let _gen__185_ =
-            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
               [ _pair__187_ ]
           and _gen__186_ =
-            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union__portable
+            Ppx_quickcheck_runtime.Base_quickcheck.Generator.weighted_union
               [ _pair__187_; _pair__188_; _pair__189_ ]
           in
-          Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind__portable
+          Ppx_quickcheck_runtime.Base_quickcheck.Generator.bind
             Ppx_quickcheck_runtime.Base_quickcheck.Generator.size
             ~f:(function
             | 0 -> _gen__185_
@@ -739,43 +732,40 @@ module Shrinker = struct
             lazy
               (let quickcheck_generator__portable _recur__218_ _recur__219_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-                   [%portable
-                     lazy (quickcheck_generator__portable _recur__218_ _recur__219_)]
+                   [%portable lazy (quickcheck_generator _recur__218_ _recur__219_)]
                and quickcheck_generator_u__portable _recur__220_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-                   [%portable lazy (quickcheck_generator_u__portable _recur__220_)]
+                   [%portable lazy (quickcheck_generator_u _recur__220_)]
                and quickcheck_generator_v =
                  Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
                    quickcheck_generator_v
                in
                ignore quickcheck_generator_v;
-               ignore quickcheck_generator_u__portable;
-               ignore quickcheck_generator__portable;
-               quickcheck_generator__portable
-                 quickcheck_generator_int
-                 quickcheck_generator_bool)]
+               ignore quickcheck_generator_u;
+               ignore quickcheck_generator;
+               quickcheck_generator quickcheck_generator_int quickcheck_generator_bool)]
         ;;
 
-        let _ = quickcheck_generator__portable
-        and _ = quickcheck_generator_u__portable
+        let _ = quickcheck_generator
+        and _ = quickcheck_generator_u
         and _ = quickcheck_generator_v]
       end
 
       let quickcheck_generator__portable _recur__224_ _recur__225_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-          [%portable lazy (quickcheck_generator__portable _recur__224_ _recur__225_)]
+          [%portable lazy (quickcheck_generator _recur__224_ _recur__225_)]
 
       and quickcheck_generator_u__portable _recur__226_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
-          [%portable lazy (quickcheck_generator_u__portable _recur__226_)]
+          [%portable lazy (quickcheck_generator_u _recur__226_)]
 
       and quickcheck_generator_v =
         Ppx_quickcheck_runtime.Base_quickcheck.Generator.of_portable_lazy
           quickcheck_generator_v
       ;;
 
-      let _ = quickcheck_generator__portable
-      and _ = quickcheck_generator_u__portable
+      let _ = quickcheck_generator
+      and _ = quickcheck_generator_u
       and _ = quickcheck_generator_v
 
       open struct
@@ -951,18 +941,18 @@ module Shrinker = struct
           fun _observer__115_ _observer__116_ ->
           let quickcheck_observer__portable _recur__148_ _recur__149_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-              [%portable lazy (quickcheck_observer__portable _recur__148_ _recur__149_)]
+              [%portable lazy (quickcheck_observer _recur__148_ _recur__149_)]
           and quickcheck_observer_u__portable _recur__150_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-              [%portable lazy (quickcheck_observer_u__portable _recur__150_)]
+              [%portable lazy (quickcheck_observer_u _recur__150_)]
           and quickcheck_observer_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
               quickcheck_observer_v
           in
           ignore quickcheck_observer_v;
-          ignore quickcheck_observer_u__portable;
-          ignore quickcheck_observer__portable;
-          Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create__portable
+          ignore quickcheck_observer_u;
+          ignore quickcheck_observer;
+          Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
             (fun _f__118_ ~size:_size__119_ ~hash:_hash__120_ ->
                let _x__117_ = _f__118_ () in
                match _x__117_ with
@@ -977,7 +967,7 @@ module Shrinker = struct
                  in
                  let _hash__120_ =
                    Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.observe
-                     (quickcheck_observer_u__portable _observer__115_)
+                     (quickcheck_observer_u _observer__115_)
                      (fun () -> _x__121_)
                      ~size:_size__119_
                      ~hash:_hash__120_
@@ -992,18 +982,18 @@ module Shrinker = struct
           fun _observer__129_ ->
           let quickcheck_observer__portable _recur__148_ _recur__149_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-              [%portable lazy (quickcheck_observer__portable _recur__148_ _recur__149_)]
+              [%portable lazy (quickcheck_observer _recur__148_ _recur__149_)]
           and quickcheck_observer_u__portable _recur__150_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-              [%portable lazy (quickcheck_observer_u__portable _recur__150_)]
+              [%portable lazy (quickcheck_observer_u _recur__150_)]
           and quickcheck_observer_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
               quickcheck_observer_v
           in
           ignore quickcheck_observer_v;
-          ignore quickcheck_observer_u__portable;
-          ignore quickcheck_observer__portable;
-          Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create__portable
+          ignore quickcheck_observer_u;
+          ignore quickcheck_observer;
+          Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.create
             (fun _f__131_ ~size:_size__132_ ~hash:_hash__133_ ->
                let _x__130_ = _f__131_ () in
                match _x__130_ with
@@ -1025,9 +1015,7 @@ module Shrinker = struct
                  in
                  let _hash__133_ =
                    Ppx_quickcheck_runtime.Base_quickcheck.Observer.Via_thunk.observe
-                     (quickcheck_observer__portable
-                        _observer__129_
-                        quickcheck_observer_string)
+                     (quickcheck_observer _observer__129_ quickcheck_observer_string)
                      (fun () -> _x__135_)
                      ~size:_size__132_
                      ~hash:_hash__133_
@@ -1054,43 +1042,40 @@ module Shrinker = struct
             lazy
               (let quickcheck_observer__portable _recur__148_ _recur__149_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-                   [%portable
-                     lazy (quickcheck_observer__portable _recur__148_ _recur__149_)]
+                   [%portable lazy (quickcheck_observer _recur__148_ _recur__149_)]
                and quickcheck_observer_u__portable _recur__150_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-                   [%portable lazy (quickcheck_observer_u__portable _recur__150_)]
+                   [%portable lazy (quickcheck_observer_u _recur__150_)]
                and quickcheck_observer_v =
                  Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
                    quickcheck_observer_v
                in
                ignore quickcheck_observer_v;
-               ignore quickcheck_observer_u__portable;
-               ignore quickcheck_observer__portable;
-               quickcheck_observer__portable
-                 quickcheck_observer_int
-                 quickcheck_observer_bool)]
+               ignore quickcheck_observer_u;
+               ignore quickcheck_observer;
+               quickcheck_observer quickcheck_observer_int quickcheck_observer_bool)]
         ;;
 
-        let _ = quickcheck_observer__portable
-        and _ = quickcheck_observer_u__portable
+        let _ = quickcheck_observer
+        and _ = quickcheck_observer_u
         and _ = quickcheck_observer_v]
       end
 
       let quickcheck_observer__portable _recur__154_ _recur__155_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-          [%portable lazy (quickcheck_observer__portable _recur__154_ _recur__155_)]
+          [%portable lazy (quickcheck_observer _recur__154_ _recur__155_)]
 
       and quickcheck_observer_u__portable _recur__156_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
-          [%portable lazy (quickcheck_observer_u__portable _recur__156_)]
+          [%portable lazy (quickcheck_observer_u _recur__156_)]
 
       and quickcheck_observer_v =
         Ppx_quickcheck_runtime.Base_quickcheck.Observer.of_portable_lazy
           quickcheck_observer_v
       ;;
 
-      let _ = quickcheck_observer__portable
-      and _ = quickcheck_observer_u__portable
+      let _ = quickcheck_observer
+      and _ = quickcheck_observer_u
       and _ = quickcheck_observer_v
 
       open struct
@@ -1218,18 +1203,18 @@ module Shrinker = struct
           fun _shrinker__067_ _shrinker__068_ ->
           let quickcheck_shrinker__portable _recur__106_ _recur__107_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-              [%portable lazy (quickcheck_shrinker__portable _recur__106_ _recur__107_)]
+              [%portable lazy (quickcheck_shrinker _recur__106_ _recur__107_)]
           and quickcheck_shrinker_u__portable _recur__108_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-              [%portable lazy (quickcheck_shrinker_u__portable _recur__108_)]
+              [%portable lazy (quickcheck_shrinker_u _recur__108_)]
           and quickcheck_shrinker_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
               quickcheck_shrinker_v
           in
           ignore quickcheck_shrinker_v;
-          ignore quickcheck_shrinker_u__portable;
-          ignore quickcheck_shrinker__portable;
-          Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create__portable
+          ignore quickcheck_shrinker_u;
+          ignore quickcheck_shrinker;
+          Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
             (fun _f__069_ ->
                match _f__069_ () with
                | (A : (_, _) t) -> Ppx_quickcheck_runtime.Base.Sequence.round_robin []
@@ -1237,7 +1222,7 @@ module Shrinker = struct
                  Ppx_quickcheck_runtime.Base.Sequence.round_robin
                    [ Ppx_quickcheck_runtime.Base.Sequence.map
                        (Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.shrink
-                          (quickcheck_shrinker_u__portable _shrinker__067_)
+                          (quickcheck_shrinker_u _shrinker__067_)
                           (fun () -> _x__071_))
                        ~f:(fun _f__072_ () ->
                          let _x__071_ = _f__072_ () in
@@ -1253,18 +1238,18 @@ module Shrinker = struct
           fun _shrinker__081_ ->
           let quickcheck_shrinker__portable _recur__106_ _recur__107_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-              [%portable lazy (quickcheck_shrinker__portable _recur__106_ _recur__107_)]
+              [%portable lazy (quickcheck_shrinker _recur__106_ _recur__107_)]
           and quickcheck_shrinker_u__portable _recur__108_ =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-              [%portable lazy (quickcheck_shrinker_u__portable _recur__108_)]
+              [%portable lazy (quickcheck_shrinker_u _recur__108_)]
           and quickcheck_shrinker_v =
             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
               quickcheck_shrinker_v
           in
           ignore quickcheck_shrinker_v;
-          ignore quickcheck_shrinker_u__portable;
-          ignore quickcheck_shrinker__portable;
-          Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create__portable
+          ignore quickcheck_shrinker_u;
+          ignore quickcheck_shrinker;
+          Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
             (fun _f__082_ ->
                match _f__082_ () with
                | (C _x__083_ : _ u) ->
@@ -1282,9 +1267,7 @@ module Shrinker = struct
                  Ppx_quickcheck_runtime.Base.Sequence.round_robin
                    [ Ppx_quickcheck_runtime.Base.Sequence.map
                        (Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.shrink
-                          (quickcheck_shrinker__portable
-                             _shrinker__081_
-                             quickcheck_shrinker_string)
+                          (quickcheck_shrinker _shrinker__081_ quickcheck_shrinker_string)
                           (fun () -> _x__086_))
                        ~f:(fun _f__087_ () ->
                          let _x__086_ = _f__087_ () in
@@ -1311,43 +1294,40 @@ module Shrinker = struct
             lazy
               (let quickcheck_shrinker__portable _recur__106_ _recur__107_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-                   [%portable
-                     lazy (quickcheck_shrinker__portable _recur__106_ _recur__107_)]
+                   [%portable lazy (quickcheck_shrinker _recur__106_ _recur__107_)]
                and quickcheck_shrinker_u__portable _recur__108_ =
                  Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-                   [%portable lazy (quickcheck_shrinker_u__portable _recur__108_)]
+                   [%portable lazy (quickcheck_shrinker_u _recur__108_)]
                and quickcheck_shrinker_v =
                  Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
                    quickcheck_shrinker_v
                in
                ignore quickcheck_shrinker_v;
-               ignore quickcheck_shrinker_u__portable;
-               ignore quickcheck_shrinker__portable;
-               quickcheck_shrinker__portable
-                 quickcheck_shrinker_int
-                 quickcheck_shrinker_bool)]
+               ignore quickcheck_shrinker_u;
+               ignore quickcheck_shrinker;
+               quickcheck_shrinker quickcheck_shrinker_int quickcheck_shrinker_bool)]
         ;;
 
-        let _ = quickcheck_shrinker__portable
-        and _ = quickcheck_shrinker_u__portable
+        let _ = quickcheck_shrinker
+        and _ = quickcheck_shrinker_u
         and _ = quickcheck_shrinker_v]
       end
 
       let quickcheck_shrinker__portable _recur__112_ _recur__113_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-          [%portable lazy (quickcheck_shrinker__portable _recur__112_ _recur__113_)]
+          [%portable lazy (quickcheck_shrinker _recur__112_ _recur__113_)]
 
       and quickcheck_shrinker_u__portable _recur__114_ =
         Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
-          [%portable lazy (quickcheck_shrinker_u__portable _recur__114_)]
+          [%portable lazy (quickcheck_shrinker_u _recur__114_)]
 
       and quickcheck_shrinker_v =
         Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.of_portable_lazy
           quickcheck_shrinker_v
       ;;
 
-      let _ = quickcheck_shrinker__portable
-      and _ = quickcheck_shrinker_u__portable
+      let _ = quickcheck_shrinker
+      and _ = quickcheck_shrinker_u
       and _ = quickcheck_shrinker_v
 
       open struct

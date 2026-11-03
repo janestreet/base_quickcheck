@@ -1,6 +1,4 @@
-module%template Ppx_template_interop = struct
-  [@@@kind.default k = (bits64, value)]
-
+module Ppx_template_interop = struct
   type 'a t = { box : 'a }
 
   let quickcheck_generator g =

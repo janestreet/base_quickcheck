@@ -41,8 +41,7 @@ let compound
     List.map fields ~f:(fun field -> shrinker_of_core_type (Field.core_type field))
   in
   [%expr
-    (Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
-    [@mode [%e portability_mode ~loc ~portable_value]])
+    Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
       (fun [%p thunk_pat] ->
          let [%p Field.pattern fields ~loc field_pats] = [%e thunk_expr] () in
          [%e
@@ -66,8 +65,7 @@ let variant
   let thunk_pat, thunk_expr = gensym "f" loc in
   let clauses = Clause.create_list clauses in
   [%expr
-    (Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
-    [@mode [%e portability_mode ~loc ~portable_value]])
+    Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.Via_thunk.create
       (fun [%p thunk_pat] ->
          [%e
            pexp_match
