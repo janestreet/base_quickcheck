@@ -2,6 +2,9 @@ open! Base
 open! Import
 module Via_thunk = Generator.Via_thunk
 
+module type%template Let_syntax = Generator.Let_syntax [@mode p]
+[@@mode p = (nonportable, portable)]
+
 type ('a : any) t = 'a Generator.t
 
 let%template create = (Generator.create [@mode p]) [@@mode p = (nonportable, portable)]
@@ -43,8 +46,8 @@ include (
 
 module Portable = Generator.Portable
 
-module%template Let_syntax = Generator.Let_syntax [@modality portable]
-[@@modality portable]
+module%template Let_syntax = Generator.Let_syntax [@mode p]
+[@@mode p = (nonportable, portable)]
 
 open struct
   (* We want to use a consistent test count on 32- and 64-bit targets since these tests
@@ -148,7 +151,7 @@ let%expect_test "sizes" =
   show_distribution
     (Generator.sizes ())
     (module struct
-      type t = int list [@@deriving compare, sexp_of]
+      type t = int list [@@deriving compare ~localize, sexp_of]
     end);
   [%expect
     {|
@@ -1975,7 +1978,7 @@ let%expect_test "list_filtered" =
   test_generator
     (Generator.list_filtered original_list)
     (module struct
-      type t = int list [@@deriving compare, sexp_of]
+      type t = int list [@@deriving compare ~localize, sexp_of]
 
       let examples = [ [] ] @ List.map original_list ~f:List.return @ [ original_list ]
     end);
@@ -1989,7 +1992,7 @@ let%expect_test "list_permutations" =
   test_generator
     (Generator.list_permutations original_list)
     (module struct
-      type t = int list [@@deriving compare, sexp_of]
+      type t = int list [@@deriving compare ~localize, sexp_of]
 
       let examples = [ original_list; List.rev original_list ]
     end);

@@ -1,4 +1,5 @@
 open! Base
+include Generator_intf.Definitions
 
 module%template Maybe_portable = struct
   let[@mode nonportable] wrap = Fn.id
@@ -200,9 +201,7 @@ let%template union list = (join [@mode p]) ((of_list [@mode p]) list)
 
 module Syntax = struct
   open struct
-    module Open_on_rhs = struct end
-
-    module%template [@mode p = portable] Open_on_rhs = struct
+    module%template [@mode p = (nonportable, portable)] Open_on_rhs = struct
       let map = (map [@mode p])
       let ( >>| ) t f = (map [@mode p]) t ~f
       let of_list = (of_list [@mode p])
@@ -538,8 +537,8 @@ module type Int_with_random = sig @@ portable
 
   include Int.S with type t := t
 
-  val uniform : Splittable_random.t -> lo:t -> hi:t -> t
-  val log_uniform : Splittable_random.t -> lo:t -> hi:t -> t
+  val uniform : Splittable_random.t @ local -> lo:t -> hi:t -> t
+  val log_uniform : Splittable_random.t @ local -> lo:t -> hi:t -> t
 end
 
 module%template For_integer (Integer : Int_with_random) = struct

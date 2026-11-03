@@ -433,20 +433,24 @@ module Poly_with_kind : sig
   include sig
     [@@@ocaml.warning "-32"]
 
-    val quickcheck_generator
-      : ('a : value_or_null).
-      ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+    include sig
+      [@@@warning "-imprecise-kind-annotation"]
 
-    val quickcheck_observer
-      : ('a : value_or_null).
-      ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+      val quickcheck_generator
+        : ('a : value_or_null).
+        ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
 
-    val quickcheck_shrinker
-      : ('a : value_or_null).
-      ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+      val quickcheck_observer
+        : ('a : value_or_null).
+        ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+
+      val quickcheck_shrinker
+        : ('a : value_or_null).
+        ('a : value_or_null) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> ('a : value_or_null) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+    end
   end
   [@@ocaml.doc "@inline"]
 
@@ -748,7 +752,13 @@ module Deriving_from_wildcard : sig
 
   [@@@end]
 
-  val compare_opaque : ('a -> 'a -> int) -> 'a opaque -> 'a opaque -> int
+  val%template compare_opaque
+    :  ('a @ m -> 'a @ m -> int)
+    -> 'a opaque @ m
+    -> 'a opaque @ m
+    -> int
+  [@@mode m = (global, local)]
+
   val sexp_of_opaque : ('a -> Sexp.t) -> 'a opaque -> Sexp.t
   val opaque_examples : int64 opaque list
 end
@@ -758,7 +768,9 @@ module Do_not_generate_clauses : sig
     type t
 
     val all : t list
-    val compare : t -> t -> int
+
+    val%template compare : t @ m -> t @ m -> int [@@mode m = (global, local)]
+
     val sexp_of_t : t -> Sexp.t
   end
 

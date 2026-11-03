@@ -355,7 +355,7 @@ let float64_mat = Observer.float64_mat
 let%expect_test "[float32_mat], [float64_mat]" =
   let test observer kind =
     (module struct
-      type t = float array array [@@deriving compare, sexp_of]
+      type t = float array array [@@deriving compare ~localize, sexp_of]
 
       let examples =
         [ [||]; [| [| 0. |] |]; [| [| 0.; 1. |] |]; [| [| 0. |]; [| 1. |] |] ]

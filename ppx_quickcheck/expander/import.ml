@@ -1,6 +1,7 @@
-include Base
+include Ppx_helpers.Base_lite
 include Ppxlib
 include Ast_builder.Default
+module Obj = Basement.Stdlib_shim.Obj
 
 (* errors and error messages *)
 

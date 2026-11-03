@@ -21,7 +21,7 @@ let%template of_hash_fold f = (create [@mode p]) (fun x ~size:_ ~hash -> f hash 
 
 let of_lazy lazy_t = create (fun x ~size ~hash -> observe (force lazy_t) x ~size ~hash)
 
-let of_portable_lazy lazy_t =
+let%template of_portable_lazy lazy_t =
   (create [@mode portable]) (fun x ~size ~hash ->
     observe (Portable_lazy.force lazy_t) x ~size ~hash)
 ;;

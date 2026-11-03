@@ -62,7 +62,9 @@ let%expect_test "run_exn" =
     ~if_false_then_print_s:(lazy [%message (!count : int)]);
   [%expect {| |}];
   (* failure *)
-  let failure list = assert (List.is_sorted list ~compare:[%compare: bool option]) in
+  let failure list =
+    assert (List.is_sorted list ~compare:([%compare: bool option] [@mode local]))
+  in
   (* large sizes to demonstrate shrinking *)
   let config =
     { Test.default_config with sizes = Sequence.cycle_list_exn [ 10; 20; 30 ] }

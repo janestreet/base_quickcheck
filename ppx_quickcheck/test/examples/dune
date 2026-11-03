@@ -2,4 +2,4 @@
  (name ppx_quickcheck_test_examples)
  (libraries base base_quickcheck)
  (preprocess
-  (pps ppx_quickcheck)))
+  (pps ppx_quickcheck ppx_template)))

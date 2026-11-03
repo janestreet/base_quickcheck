@@ -13,7 +13,7 @@ let arbitrary_int_gen =
 
 module Int_list = struct
   module T = struct
-    type t = int list [@@deriving compare, sexp_of]
+    type t = int list [@@deriving compare ~localize, sexp_of]
   end
 
   include T
@@ -30,7 +30,7 @@ end
 (* Used in testing observers, to see which values map to distinct "buckets" by the
    observer's hash function. *)
 module Partitioning (Value : Partition_value) : sig
-  type t [@@deriving compare, sexp_of]
+  type%template t [@@deriving (compare [@mode.explicit global]), sexp_of]
 
   (* Create a partitioning of values based on a hash function. *)
 
@@ -102,8 +102,15 @@ end = struct
   let is_singleton t = set_is_singleton t.partitions
 end
 
-let test_generator (type a) ?config ?(mode = `exhaustive) ?cr generator m =
-  let (module Value : With_examples with type t = a) = m in
+let%template[@mode m = (global, local)] test_generator
+  (type a)
+  ?config
+  ?(mode = `exhaustive)
+  ?cr
+  generator
+  m
+  =
+  let (module Value : With_examples with type t = a[@mode m]) = m in
   let module Value = struct
     include Value
     include Comparator.Make (Value)
@@ -150,8 +157,15 @@ let test_generator (type a) ?config ?(mode = `exhaustive) ?cr generator m =
           (lazy [%message "generated all known values even though we did not expect to"]))
 ;;
 
-let test_observer (type a) ?config ?(mode = `transparent) ?cr observer m =
-  let (module Value : With_examples with type t = a) = m in
+let%template[@mode m = (global, local)] test_observer
+  (type a)
+  ?config
+  ?(mode = `transparent)
+  ?cr
+  observer
+  m
+  =
+  let (module Value : With_examples with type t = a[@mode m]) = m in
   let number_of_examples = List.length Value.examples in
   (* Not passing [?cr] here, this is not a soft test on observer properties, this is a
      performance bound based on the current implementation that all callsites should
@@ -202,7 +216,7 @@ let test_observer (type a) ?config ?(mode = `transparent) ?cr observer m =
           (lazy [%message "generated functions did not treat input as opaque"]))
 ;;
 
-let test_shrinker
+let%template[@mode m = (global, local)] test_shrinker
   (type a : value_or_null mod separable)
   ?config:_
   ?(mode = `compound)
@@ -210,7 +224,7 @@ let test_shrinker
   shrinker
   m
   =
-  let (module Value : With_examples with type t = a) = m in
+  let (module Value : With_examples with type t = a[@mode m]) = m in
   let alist =
     List.map Value.examples ~f:(fun value ->
       value, Sequence.to_list (Shrinker.shrink shrinker value))
@@ -241,8 +255,14 @@ let test_shrinker
 
 let percent ~count ~total = Core.Percent.of_mult (Float.of_int count /. Float.of_int total)
 
-let show_distribution (type a) ?config ?(show = 20) generator m =
-  let (module Value : Value with type t = a) = m in
+let%template[@mode m = (global, local)] show_distribution
+  (type a)
+  ?config
+  ?(show = 20)
+  generator
+  m
+  =
+  let (module Value : Value with type t = a[@mode m]) = m in
   let module Value = struct
     include Value
     include Comparator.Make (Value)
@@ -266,32 +286,35 @@ let show_distribution (type a) ?config ?(show = 20) generator m =
     print_s [%sexp (value_by_count : (Core.Percent.t * Value.t) list)])
 ;;
 
-module type Exhaustive = sig
+module type%template Exhaustive = sig
   type t [@@deriving enumerate]
 
-  include Value with type t := t
+  include Value [@mode local] with type t := t
 end
 
-let exhaustive (type a) (module Value : Exhaustive with type t = a) =
+let%template[@mode m = (global, local)] exhaustive
+  (type a)
+  (module Value : Exhaustive with type t = a)
+  =
   (module struct
     include Value
 
     let examples = all
   end : With_examples
-    with type t = a)
+    with type t = a[@mode m])
 ;;
 
-let m_unit = exhaustive (module Unit)
-let m_bool = exhaustive (module Bool)
+let%template[@mode m = (global, local)] m_unit = (exhaustive [@mode m]) (module Unit)
+let%template[@mode m = (global, local)] m_bool = (exhaustive [@mode m]) (module Bool)
 
-let m_char =
+let%template[@mode m = (global, local)] m_char =
   (module struct
     include Char
 
     (* min and max of each: uppercase, lowercase, digit, punctuation, whitespace, other *)
     let examples = String.to_list "AZaz09!~ \t\000\255"
   end : With_examples
-    with type t = char)
+    with type t = char[@mode m])
 ;;
 
 let m_biject (type a b) (module A : With_examples with type t = a) ~f ~f_inverse =
@@ -305,33 +328,45 @@ let m_biject (type a b) (module A : With_examples with type t = a) ~f ~f_inverse
     with type t = b)
 ;;
 
-let m_option
+let%template[@mode m = (global, local)] m_option
   (type value : value_or_null)
-  (module Value : With_examples with type t = value)
+  (module Value : With_examples with type t = value[@mode m])
   =
   (module struct
-    type t = Value.t option [@@deriving compare, sexp_of]
+    type t = Value.t option [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples = [ None ] @ List.map Value.examples ~f:Option.return
   end : With_examples
-    with type t = value option)
+    with type t = value option[@mode m])
 ;;
 
-let m_or_null (type value) (module Value : With_examples with type t = value) =
+let%template[@mode m = (global, local)] m_or_null
+  (type value)
+  (module Value : With_examples with type t = value[@mode m])
+  =
   (module struct
-    type t = Value.t or_null [@@deriving compare, sexp_of]
+    type t = Value.t or_null [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples = [ Null ] @ List.map Value.examples ~f:Or_null.this
   end : With_examples
-    with type t = value or_null)
+    with type t = value or_null[@mode m])
 ;;
 
-let m_list (type elt : value_or_null) (module Elt : With_examples with type t = elt) =
+let%template[@mode m = (global, local)] m_list
+  (type elt : value_or_null)
+  (module Elt : With_examples with type t = elt[@mode m])
+  =
   (module struct
     type t = Elt.t list [@@deriving sexp_of]
 
-    let compare a b =
-      Comparable.lift [%compare: int * Elt.t list] ~f:(fun t -> List.length t, t) a b
+    let[@mode q = (global, m)] compare (a @ q) (b @ q) =
+      (Comparable.lift [@mode q])
+        ([%compare: int * Elt.t list] [@mode.explicit q])
+        ~f:(fun t ->
+          (List.length t, t)
+          [@exclave_if_local q ~reasons:[ May_return_regional; Will_return_unboxed ]])
+        a
+        b
     ;;
 
     let examples =
@@ -340,7 +375,7 @@ let m_list (type elt : value_or_null) (module Elt : With_examples with type t = 
       @ List.map2_exn Elt.examples (List.rev Elt.examples) ~f:(fun x y -> [ x; y ])
     ;;
   end : With_examples
-    with type t = elt list)
+    with type t = elt list[@mode m])
 ;;
 
 let m_array m = m_biject (m_list m) ~f:Array.of_list ~f_inverse:Array.to_list
@@ -348,16 +383,27 @@ let m_iarray m = m_biject (m_list m) ~f:Iarray.of_list ~f_inverse:Iarray.to_list
 let m_ref m = m_biject m ~f:Ref.create ~f_inverse:Ref.( ! )
 let m_lazy_t m = m_biject m ~f:Lazy.from_val ~f_inverse:Lazy.force
 
-let m_arrow
+let%template[@mode m = (global, local)] m_arrow
   (type a b)
-  (module A : With_examples with type t = a)
-  (module B : With_examples with type t = b)
+  (module A : With_examples with type t = a[@mode m])
+  (module B : With_examples with type t = b[@mode m])
   =
   (module struct
     type t = A.t -> B.t
 
-    let to_alist f = List.map A.examples ~f:(fun a -> a, f a)
-    let compare a b = Comparable.lift [%compare: (A.t * B.t) list] ~f:to_alist a b
+    let[@mode q = (global, m)] to_alist (f @ q) @ q =
+      List.map A.examples ~f:(fun a -> a, f a)
+      [@exclave_if_local q ~reasons:[ May_return_local ]]
+    ;;
+
+    let[@mode q = (global, m)] compare (a @ q) (b @ q) =
+      (Comparable.lift [@mode q])
+        ([%compare: (A.t * B.t) list] [@mode.explicit q])
+        ~f:(to_alist [@mode q])
+        a
+        b
+    ;;
+
     let sexp_of_t t = [%sexp (to_alist t : (A.t * B.t) list)]
 
     let examples =
@@ -373,7 +419,7 @@ let m_arrow
       else List.map B.examples ~f:Fn.const
     ;;
   end : With_examples
-    with type t = a -> b)
+    with type t = a -> b[@mode m])
 ;;
 
 let m_arrow_named
@@ -400,74 +446,76 @@ let m_arrow_optional
     ~f_inverse:(fun f x -> f ?x ())
 ;;
 
-let m_either
+let%template[@mode m = (global, local)] m_either
   (type (a : value_or_null) (b : value_or_null))
-  (module A : With_examples with type t = a)
-  (module B : With_examples with type t = b)
+  (module A : With_examples with type t = a[@mode m])
+  (module B : With_examples with type t = b[@mode m])
   =
   (module struct
-    type t = (A.t, B.t) Either.t [@@deriving compare, sexp_of]
+    type t = (A.t, B.t) Either.t [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples =
       List.map A.examples ~f:Either.first @ List.map B.examples ~f:Either.second
     ;;
   end : With_examples
-    with type t = (a, b) Either.t)
+    with type t = (a, b) Either.t[@mode m])
 ;;
 
-let m_result
+let%template[@mode m = (global, local)] m_result
   (type (a : value_or_null) (b : value_or_null))
-  (module A : With_examples with type t = a)
-  (module B : With_examples with type t = b)
+  (module A : With_examples with type t = a[@mode m])
+  (module B : With_examples with type t = b[@mode m])
   =
   (module struct
-    type t = (A.t, B.t) Result.t [@@deriving compare, sexp_of]
+    type t = (A.t, B.t) Result.t [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples =
       List.map A.examples ~f:(fun x -> Ok x) @ List.map B.examples ~f:(fun x -> Error x)
     ;;
   end : With_examples
-    with type t = (a, b) Result.t)
+    with type t = (a, b) Result.t[@mode m])
 ;;
 
-let m_pair
+let%template[@mode m = (global, local)] m_pair
   (type (a : value_or_null) (b : value_or_null))
-  (module A : With_examples with type t = a)
-  (module B : With_examples with type t = b)
+  (module A : With_examples with type t = a[@mode m])
+  (module B : With_examples with type t = b[@mode m])
   =
   (module struct
-    type t = A.t * B.t [@@deriving compare, sexp_of]
+    type t = A.t * B.t [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples = List.cartesian_product A.examples B.examples
   end : With_examples
-    with type t = a * b)
+    with type t = a * b[@mode m])
 ;;
 
-let m_triple
+let%template[@mode m = (global, local)] m_triple
   (type (a : value_or_null) (b : value_or_null) (c : value_or_null))
-  (module A : With_examples with type t = a)
-  (module B : With_examples with type t = b)
-  (module C : With_examples with type t = c)
+  (module A : With_examples with type t = a[@mode m])
+  (module B : With_examples with type t = b[@mode m])
+  (module C : With_examples with type t = c[@mode m])
   =
   (module struct
-    type t = A.t * B.t * C.t [@@deriving compare, sexp_of]
+    type t = A.t * B.t * C.t [@@deriving (compare [@mode.explicit m]), sexp_of]
 
     let examples =
       List.cartesian_product (List.cartesian_product A.examples B.examples) C.examples
       |> List.map ~f:(fun ((a, b), c) -> a, b, c)
     ;;
   end : With_examples
-    with type t = a * b * c)
+    with type t = a * b * c[@mode m])
 ;;
 
-let m_string =
+let%template[@mode m = (global, local)] m_string =
   (module struct
     type t = string [@@deriving sexp_of]
 
-    let compare a b =
-      Comparable.lift
-        [%compare: int * string]
-        ~f:(fun string -> String.length string, string)
+    let[@mode q = (global, m)] compare (a @ q) (b @ q) =
+      (Comparable.lift [@mode q])
+        ([%compare: int * string] [@mode.explicit q])
+        ~f:(fun string ->
+          (String.length string, string)
+          [@exclave_if_local q ~reasons:[ May_return_regional; Will_return_unboxed ]])
         a
         b
     ;;
@@ -480,43 +528,47 @@ let m_string =
       @ List.map chars ~f:(fun char -> String.of_char char ^ String.of_char char)
     ;;
   end : With_examples
-    with type t = string)
+    with type t = string[@mode m])
 ;;
 
 let m_bytes = m_biject m_string ~f:Bytes.of_string ~f_inverse:Bytes.to_string
 
-let m_nat ~up_to =
+let%template[@mode m = (global, local)] m_nat ~up_to =
   (module struct
-    type t = int [@@deriving compare, sexp_of]
+    type t = int [@@deriving compare ~localize, sexp_of]
 
     let examples = List.range 0 up_to ~start:`inclusive ~stop:`inclusive
   end : With_examples
-    with type t = int)
+    with type t = int[@mode m])
 ;;
 
-let m_nat' (type i) ~up_to (module I : Int.S with type t = i) =
+let%template[@mode m = (global, local)] m_nat'
+  (type i)
+  ~up_to
+  (module I : Int.S with type t = i)
+  =
   (module struct
-    type t = I.t [@@deriving compare, sexp_of]
+    type t = I.t [@@deriving compare ~localize, sexp_of]
 
     let examples =
       List.range 0 up_to ~start:`inclusive ~stop:`inclusive |> List.map ~f:I.of_int_exn
     ;;
   end : With_examples
-    with type t = i)
+    with type t = i[@mode m])
 ;;
 
-let m_int (type a) (module I : Int.S with type t = a) =
+let%template[@mode m = (global, local)] m_int (type a) (module I : Int.S with type t = a) =
   (module struct
-    type t = I.t [@@deriving compare, sexp_of]
+    type t = I.t [@@deriving compare ~localize, sexp_of]
 
     let examples = [ I.min_value; I.minus_one; I.zero; I.one; I.max_value ]
   end : With_examples
-    with type t = a)
+    with type t = a[@mode m])
 ;;
 
-let m_float =
+let%template[@mode m = (global, local)] m_float =
   (module struct
-    type t = float [@@deriving compare, sexp_of]
+    type t = float [@@deriving compare ~localize, sexp_of]
 
     let examples =
       [ Float.zero
@@ -531,12 +583,12 @@ let m_float =
       |> List.dedup_and_sort ~compare:Float.compare
     ;;
   end : With_examples
-    with type t = float)
+    with type t = float[@mode m])
 ;;
 
-let m_sexp =
+let%template[@mode m = (global, local)] m_sexp =
   (module struct
-    type t = Sexp.t [@@deriving compare, sexp_of]
+    type t = Sexp.t [@@deriving compare ~localize, sexp_of]
 
     let examples =
       let atoms = List.map ~f:(fun string -> Sexp.Atom string) [ "a"; "bc"; "def" ] in
@@ -546,7 +598,7 @@ let m_sexp =
       atoms @ lists_of_atoms @ [ Sexp.List (atoms @ lists_of_atoms) ]
     ;;
   end : With_examples
-    with type t = Sexp.t)
+    with type t = Sexp.t[@mode m])
 ;;
 
 let m_set
@@ -558,16 +610,19 @@ let m_set
   m_biject (m_list (module Elt)) ~f:(Set.of_list (module Cmp)) ~f_inverse:Set.to_list
 ;;
 
-let m_map
+let%template[@mode m = (global, local)] m_map
   (type key data cmp)
   (module Cmp : Comparator.S with type t = key and type comparator_witness = cmp)
-  (module Key : With_examples with type t = key)
-  (module Data : With_examples with type t = data)
+  (module Key : With_examples with type t = key[@mode m])
+  (module Data : With_examples with type t = data[@mode m])
   =
   (module struct
     type t = (key, data, cmp) Map.t
 
-    let compare = Map.compare_m__t (module Key) Data.compare
+    let[@mode q = (global, m)] compare =
+      (Map.compare_m__t [@mode q]) (module Key) (Data.compare [@mode q])
+    ;;
+
     let sexp_of_t = Map.sexp_of_m__t (module Key) Data.sexp_of_t
 
     let examples =
@@ -576,5 +631,5 @@ let m_map
         Map.of_alist_exn (module Cmp) (List.map Key.examples ~f:(fun key -> key, data)))
     ;;
   end : With_examples
-    with type t = (key, data, cmp) Map.t)
+    with type t = (key, data, cmp) Map.t[@mode m])
 ;;

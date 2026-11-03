@@ -1786,12 +1786,20 @@ module Poly_with_kind = struct
   [@@deriving_inline quickcheck ~generator ~observer ~shrinker]
 
   let _ = fun (_ : ('a : value_or_null) t) -> ()
-  let quickcheck_generator _generator__298_ = quickcheck_generator_option _generator__298_
-  let _ = quickcheck_generator
-  let quickcheck_observer _observer__297_ = quickcheck_observer_option _observer__297_
-  let _ = quickcheck_observer
-  let quickcheck_shrinker _shrinker__296_ = quickcheck_shrinker_option _shrinker__296_
-  let _ = quickcheck_shrinker
+
+  include struct
+    [@@@warning "-imprecise-kind-annotation"]
+
+    let quickcheck_generator _generator__298_ =
+      quickcheck_generator_option _generator__298_
+    ;;
+
+    let _ = quickcheck_generator
+    let quickcheck_observer _observer__297_ = quickcheck_observer_option _observer__297_
+    let _ = quickcheck_observer
+    let quickcheck_shrinker _shrinker__296_ = quickcheck_shrinker_option _shrinker__296_
+    let _ = quickcheck_shrinker
+  end
 
   [@@@end]
 end
@@ -3829,7 +3837,7 @@ module Deriving_from_wildcard = struct
 
   [@@@end]
 
-  let compare_opaque = compare_option
+  let%template[@mode m = (global, local)] compare_opaque = (compare_option [@mode m])
   let sexp_of_opaque = sexp_of_option
   let opaque_examples = [ None; Some 0L; Some 1L ]
 end
@@ -3839,7 +3847,11 @@ module Do_not_generate_clauses = struct
     type t = bool option
 
     let all = None :: List.map Bool.all ~f:Option.return
-    let compare = Option.compare Bool.compare
+
+    let%template[@mode m = (global, local)] compare =
+      (Option.compare [@mode m]) (Bool.compare [@mode m])
+    ;;
+
     let sexp_of_t = Option.sexp_of_t Bool.sexp_of_t
     let quickcheck_observer = quickcheck_observer_option quickcheck_observer_bool
     let quickcheck_shrinker = quickcheck_shrinker_option quickcheck_shrinker_bool

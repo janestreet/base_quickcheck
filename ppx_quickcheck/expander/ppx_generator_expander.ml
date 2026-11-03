@@ -79,7 +79,7 @@ let does_refer_to name_set =
       match ty.ptyp_desc with
       | Ptyp_constr (name, args) ->
         acc
-        || Set.mem name_set (Longident.name name.txt)
+        || String.Set.mem name_set (Longident.name name.txt)
         || List.exists args ~f:(fun arg -> self#core_type arg false)
       | _ -> super#core_type ty acc
   end

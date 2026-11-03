@@ -21,7 +21,7 @@ open struct
   ;;
 
   module type All = sig
-    type t [@@deriving compare, enumerate, sexp_of]
+    type t [@@deriving compare ~localize, enumerate, sexp_of]
   end
 
   let m_all (type a) (module M : All with type t = a) =
@@ -105,7 +105,7 @@ let%expect_test "polymorphic variant" =
       | `E of bool * unit option
       | `F of bool * unit option
       ]
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test (module Poly_variant) (m_all (module Poly_variant'));
@@ -125,7 +125,7 @@ let%expect_test "polymorphic variant" =
       | Poly_variant'.t
       | `Z of unit option
       ]
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test (module Inherit_poly_variant) (m_all (module Inherit_poly_variant'));
@@ -150,7 +150,7 @@ let%expect_test "record type" =
       { mutable x : bool
       ; y : unit option
       }
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test (module Record_type) (m_all (module Record_type'));
@@ -174,7 +174,7 @@ let%expect_test "variant type" =
       | B
       | C of unit
       | D of unit
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test
@@ -199,7 +199,7 @@ let%expect_test "variant type" =
           { x : unit option
           ; mutable y : bool
           }
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test (module Binary_and_record_variant) (m_all (module Binary_and_record_variant'));
@@ -386,7 +386,7 @@ let%expect_test "recursive type" =
     type t = Recursive.t =
       | Leaf
       | Node of t * t
-    [@@deriving compare, hash, sexp_of]
+    [@@deriving compare ~localize, hash, sexp_of]
 
     let rec create = function
       | 0 -> Leaf
@@ -412,7 +412,7 @@ module Recursive_with_indirect_base_case = Recursive_with_indirect_base_case
 let%expect_test "recursive type with indirect base case" =
   let module Recursive_with_indirect_base_case' = struct
     type t = Recursive_with_indirect_base_case.t = { children : t list }
-    [@@deriving compare, hash, sexp_of]
+    [@@deriving compare ~localize, hash, sexp_of]
 
     let examples =
       List.init 3 ~f:(fun n -> { children = List.init n ~f:(Fn.const { children = [] }) })
@@ -452,7 +452,7 @@ let%expect_test "mutually recursive types" =
       | `abs
       ]
 
-    and args = expr list [@@deriving compare, hash, sexp_of]
+    and args = expr list [@@deriving compare ~localize, hash, sexp_of]
   end
   in
   test
@@ -461,7 +461,7 @@ let%expect_test "mutually recursive types" =
       type t = Mutually_recursive.expr [@@deriving quickcheck]
     end)
     (module struct
-      type t = Mutually_recursive'.expr [@@deriving compare, hash, sexp_of]
+      type t = Mutually_recursive'.expr [@@deriving compare ~localize, hash, sexp_of]
 
       let examples : t list =
         [ Constant 0L; Operator `plus; Application (Operator `abs, []) ]
@@ -483,7 +483,7 @@ let%expect_test "polymorphic, recursive type" =
     type 'a t = 'a Poly_recursive.t =
       | Zero
       | Succ of 'a * 'a t
-    [@@deriving compare, sexp_of]
+    [@@deriving compare ~localize, sexp_of]
 
     let rec of_list = function
       | [] -> Zero
@@ -497,7 +497,7 @@ let%expect_test "polymorphic, recursive type" =
   end
   in
   let module Instance_of_recursive' = struct
-    type t = bool Poly_recursive'.t [@@deriving compare, sexp_of]
+    type t = bool Poly_recursive'.t [@@deriving compare ~localize, sexp_of]
 
     let examples = Poly_recursive'.examples m_bool
   end
@@ -519,7 +519,7 @@ let%expect_test "mutually recursive polymorphic and monomorphic types" =
       | Leaf of bool
       | Node of t node
 
-    and 'a node = 'a list [@@deriving compare, sexp_of]
+    and 'a node = 'a list [@@deriving compare ~localize, sexp_of]
 
     let examples = [ Leaf false; Node []; Node [ Leaf true ] ]
   end
@@ -544,11 +544,11 @@ let%expect_test "type using polymorphic recursion" =
     type 'a t = 'a Polymorphic_recursion.t =
       | Single of 'a
       | Double of ('a * 'a) t
-    [@@deriving compare, sexp_of]
+    [@@deriving compare ~localize, sexp_of]
   end
   in
   let module Instance' = struct
-    type t = bool option Polymorphic_recursion'.t [@@deriving compare, sexp_of]
+    type t = bool option Polymorphic_recursion'.t [@@deriving compare ~localize, sexp_of]
 
     let examples : t list =
       [ Single None
@@ -589,7 +589,7 @@ let%expect_test "extensions" =
       [ `A
       | `B of bool * unit option
       ]
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test (module Extensions) (m_all (module Extensions'));
@@ -606,7 +606,7 @@ module Escaped = Escaped
 
 let%expect_test "escaped" =
   let module Escaped' = struct
-    type t = int * char * bool option [@@deriving compare, sexp_of]
+    type t = int * char * bool option [@@deriving compare ~localize, sexp_of]
 
     let examples =
       List.concat_map [ 1; 2 ] ~f:(fun int ->
@@ -640,7 +640,7 @@ let%expect_test "wildcard" =
   let module Instance = struct
     include Wildcard ((val m_bool))
 
-    let compare = [%compare: bool list]
+    let%template[@mode m = global] compare = ([%compare: bool list] [@mode m])
     let sexp_of_t = [%sexp_of: bool list]
 
     let examples =
@@ -676,7 +676,7 @@ let%expect_test "attributes" =
       | Null
       | Text of string
       | Number of float
-    [@@deriving compare, sexp_of]
+    [@@deriving compare ~localize, sexp_of]
 
     let examples = [ Null; Text "a"; Number 1. ]
   end
@@ -725,7 +725,7 @@ let%expect_test "attributes for recursive types" =
       | Leaf
       | Node1 of t * int64 * t
       | Node2 of t * int64 * t * int64 * t
-    [@@deriving compare, sexp_of]
+    [@@deriving compare ~localize, sexp_of]
 
     let examples = [ Leaf; Node1 (Leaf, 0L, Leaf); Node2 (Leaf, 0L, Leaf, 0L, Leaf) ]
   end
@@ -775,7 +775,7 @@ let%expect_test "polymorphic wildcard" =
   let module Transparent = struct
     type t = int Deriving_from_wildcard.transparent [@@deriving quickcheck]
 
-    let compare = [%compare: string]
+    let%template[@mode m = global] compare = ([%compare: string] [@mode m])
     let sexp_of_t = [%sexp_of: string]
     let examples = [ ""; "a" ]
   end
@@ -788,7 +788,8 @@ let%expect_test "polymorphic wildcard" =
     (shrinker ((a => "")))
     |}];
   let module Opaque = struct
-    type t = int64 Deriving_from_wildcard.opaque [@@deriving compare, quickcheck, sexp_of]
+    type t = int64 Deriving_from_wildcard.opaque
+    [@@deriving compare ~localize, quickcheck, sexp_of]
 
     let examples = Deriving_from_wildcard.opaque_examples
   end
@@ -809,7 +810,7 @@ let%expect_test "variant with clauses excluded from generator" =
     type t = Do_not_generate_clauses.t =
       | Can_generate of bool
       | Cannot_generate of Do_not_generate_clauses.Cannot_generate.t
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test
@@ -832,7 +833,7 @@ let%expect_test "variant with clauses excluded from generator" =
       [ `Can_generate of bool
       | `Cannot_generate of Do_not_generate_clauses.Cannot_generate.t
       ]
-    [@@deriving compare, enumerate, sexp_of]
+    [@@deriving compare ~localize, enumerate, sexp_of]
   end
   in
   test
@@ -881,164 +882,168 @@ module type%template Modalities = sig
   include sig
     [@@@ocaml.warning "-32"]
 
-    val quickcheck_generator__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      @@ portable
+    include sig
+      [@@@warning "-imprecise-kind-annotation"]
 
-    val quickcheck_generator
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      @@ portable
+      val quickcheck_generator__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        @@ portable
 
-    val quickcheck_generator__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      @@ portable
+      val quickcheck_generator
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        @@ portable
 
-    val quickcheck_generator__bits64
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-      @@ portable
+      val quickcheck_generator__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        @@ portable
 
-    val quickcheck_generator__portable__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-         @ portable
-      @@ portable
+      val quickcheck_generator__bits64
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+        @@ portable
 
-    val quickcheck_generator__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
-      @@ portable
+      val quickcheck_generator__portable__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+           @ portable
+        @@ portable
 
-    val quickcheck_generator__bits64__portable__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-         @ portable
-      @@ portable
+      val quickcheck_generator__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
+        @@ portable
 
-    val quickcheck_generator__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
-         @ portable
-      @@ portable
+      val quickcheck_generator__bits64__portable__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+           @ portable
+        @@ portable
 
-    val quickcheck_observer__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      @@ portable
+      val quickcheck_generator__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Generator.t @ portable
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Generator.t
+           @ portable
+        @@ portable
 
-    val quickcheck_observer
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      @@ portable
+      val quickcheck_observer__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        @@ portable
 
-    val quickcheck_observer__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      @@ portable
+      val quickcheck_observer
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        @@ portable
 
-    val quickcheck_observer__bits64
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-      @@ portable
+      val quickcheck_observer__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        @@ portable
 
-    val quickcheck_observer__portable__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-         @ portable
-      @@ portable
+      val quickcheck_observer__bits64
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+        @@ portable
 
-    val quickcheck_observer__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
-      @@ portable
+      val quickcheck_observer__portable__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+           @ portable
+        @@ portable
 
-    val quickcheck_observer__bits64__portable__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-         @ portable
-      @@ portable
+      val quickcheck_observer__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
+        @@ portable
 
-    val quickcheck_observer__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
-         @ portable
-      @@ portable
+      val quickcheck_observer__bits64__portable__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+           @ portable
+        @@ portable
 
-    val quickcheck_shrinker__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      @@ portable
+      val quickcheck_observer__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Observer.t @ portable
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Observer.t
+           @ portable
+        @@ portable
 
-    val quickcheck_shrinker
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      @@ portable
+      val quickcheck_shrinker__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        @@ portable
 
-    val quickcheck_shrinker__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      @@ portable
+      val quickcheck_shrinker
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        @@ portable
 
-    val quickcheck_shrinker__bits64
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-      @@ portable
+      val quickcheck_shrinker__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        @@ portable
 
-    val quickcheck_shrinker__portable__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
-      -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-         @ portable
-      @@ portable
+      val quickcheck_shrinker__bits64
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+        @@ portable
 
-    val quickcheck_shrinker__portable
-      : ('a : value).
-      ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
-      -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
-      @@ portable
+      val quickcheck_shrinker__portable__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
+        -> ('a : value) t__portable Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+           @ portable
+        @@ portable
 
-    val quickcheck_shrinker__bits64__portable__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
-      -> ('a : bits64) t__bits64__portable
-           Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-         @ portable
-      @@ portable
+      val quickcheck_shrinker__portable
+        : ('a : value).
+        ('a : value) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
+        -> ('a : value) t Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
+        @@ portable
 
-    val quickcheck_shrinker__bits64__portable
-      : ('a : bits64).
-      ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
-      -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
-         @ portable
-      @@ portable
+      val quickcheck_shrinker__bits64__portable__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
+        -> ('a : bits64) t__bits64__portable
+             Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+           @ portable
+        @@ portable
+
+      val quickcheck_shrinker__bits64__portable
+        : ('a : bits64).
+        ('a : bits64) Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t @ portable
+        -> ('a : bits64) t__bits64 Ppx_quickcheck_runtime.Base_quickcheck.Shrinker.t
+           @ portable
+        @@ portable
+    end
   end
   [@@ocaml.doc "@inline"] [@@merlin.hide]
 
@@ -1099,7 +1104,7 @@ module Type_based_constructor_disambiguation = struct
     | A of 'a
     | B of 'b
     | C of ('a, 'b) c
-  [@@deriving compare, sexp_of]
+  [@@deriving compare ~localize, sexp_of]
 
   include (
     Type_based_constructor_disambiguation :
@@ -1111,7 +1116,7 @@ module Type_based_constructor_disambiguation = struct
        and type ('a, 'b) c := ('a, 'b) c)
 
   module Examples = struct
-    type t = (a, a b) c [@@deriving compare, quickcheck, sexp_of]
+    type t = (a, a b) c [@@deriving compare ~localize, quickcheck, sexp_of]
 
     let examples : t list =
       [ A (A B)
